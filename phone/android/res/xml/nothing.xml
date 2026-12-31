@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the game keeps stays on this phone, as the privacy policy says: neither a backup nor a move to a new phone takes it along. -->
+<data-extraction-rules>
+  <cloud-backup><exclude domain="root"/></cloud-backup>
+  <device-transfer><exclude domain="root"/></device-transfer>
+</data-extraction-rules>

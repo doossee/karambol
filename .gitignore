@@ -1,0 +1,9 @@
+node_modules
+dist
+.build
+.DS_Store
+__pycache__
+# Open data of maps and relief, 400 MB: art/fetch_alps.py and art/fetch_places.py get it again.
+art/geo
+xcuserdata
+project.xcworkspace

@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0}</style><script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script><script type="module">
+import * as THREE from 'three'; import { studio } from '/client/studio.js'; import { CARS } from '/shared/cars.js'; import { loadCars } from '/client/models.js'; await loadCars();
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(devicePixelRatio); r.setSize(1600, 1440); r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; document.body.append(r.domElement); r.setScissorTest(true);
+const s = studio(r), P = ['#7d1210', '#b9bcc0', '#16324f', '#c2590f', '#23262b', '#8a7a5c', '#101113', '#2f3d2e'];
+const Q = new URLSearchParams(location.search), one = Q.get('one'), white = Q.get('paint'), shot = (id, paint, a, up, far, x, y, w, h) => { s.set(id, paint); r.setViewport(x, y, w, h); r.setScissor(x, y, w, h); s.cam.aspect = w / h; s.cam.position.set(Math.sin(a) * far, up, Math.cos(a) * far); s.cam.lookAt(0, .7, 0); s.cam.updateProjectionMatrix(); r.render(s.scene, s.cam); };
+if (one) [[.6, 1.6], [1.57, 1.2], [2.6, 1.9], [0, 1.2], [3.14, 1.6], [.9, 5]].forEach(([a, up], i) => shot(one, white || P[CARS.findIndex(c => c.id === one)], a, up, 7.4, (i % 2) * 800, 960 - (i >> 1) * 480, 800, 480));
+else CARS.forEach((c, i) => { for (const k of [0, 1]) shot(c.id, P[i], k ? 2.55 : .7, k ? 2.4 : 1.9, 9.2, (i % 4) * 400, 1440 - 360 - (i >> 2) * 720 - k * 360, 400, 360); });
+console.log('tris', r.info.render.triangles); document.title = 'done';
+</script>

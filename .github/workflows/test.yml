@@ -1,0 +1,20 @@
+# The tests that need no browser and no graphics.
+name: Tests
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      # Without the scripts of the packages: only the builds of the programs need them.
+      - run: npm ci --ignore-scripts
+      - run: npm test

@@ -1,0 +1,451 @@
+// The lines of this page to rooms with friends. home: to the program on a computer, the one that has sent the page or, for the app of a phone, one
+// in the same network. own: to the rooms that the page keeps itself. far: to the room of a friend over the internet. The player is in a room of one
+// of them at most, that one is `line`.
+import { SITE } from '../shared/brand.js';
+import { isCode } from '../shared/hub.js';
+import { VERSION } from '../shared/version.js';
+import { read } from '../shared/wire.js';
+import { $, el, store } from './dom.js';
+import { door, FAR, visit } from './friends.js';
+import { keeper } from './keeper.js';
+import { say } from './lang.js';
+import { asked, web } from './web.js';
+import { ALONE, APP, find, reach, settle, site } from './where.js';
+
+const older = (a, b) => a.localeCompare(b, 'en', { numeric: true }) < 0;
+const invited = () => {
+  const c = location.hash.slice(1).toUpperCase();
+  return isCode(c) ? c : '';
+};
+const forget = () => history.replaceState(null, '', location.pathname);
+// The room that this page has made, and where: it is the same one after a new start of the page. In the app of a phone that may be a new page.
+const kept = APP ? localStorage : sessionStorage, made = (place, code) => kept.getItem('karambol.made') === `${place} ${code}`;
+
+// A line to the rooms of the program at this address. on: { open(), message(frame), close() }.
+function dial(at, on) {
+  const ws = new WebSocket(at.href.replace(/^http/, 'ws')), early = [];
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => {
+    early.splice(0).forEach(t => ws.send(t));
+    on.open?.();
+  };
+  ws.onmessage = ({ data }) => on.message(typeof data === 'string' ? data : new Uint8Array(data));
+  ws.onclose = () => on.close();
+  return {
+    send: t => ws.readyState ? ws.readyState === 1 && ws.send(t) : early.push(t),
+    close() {
+      ws.onopen = ws.onmessage = ws.onclose = null;
+      ws.close();
+    },
+  };
+}
+// The rooms that this page keeps itself. Where threads do not run the page does it on its own time.
+function keep() {
+  const lines = new Map(), early = [];
+  let n = 0, post = m => early.push(m), end = null, over = false;
+  const out = ([k, f]) => lines.get(k)?.message(f);
+  const start = (hear, stop) => {
+    if (over)
+      return stop();
+    post = hear;
+    end = stop;
+    early.splice(0).forEach(hear);
+  };
+  const w = new Worker(new URL('./keeper.js', import.meta.url), { type: 'module' });
+  w.onmessage = ({ data }) => data ? out(data) : start(m => w.postMessage(m), () => w.terminate());
+  w.onerror = e => {
+    console.warn('rooms', e.message);
+    if (end)
+      return;
+    const k = keeper(out);
+    start(k.hear, k.close);
+  };
+  return {
+    dial(on) {
+      const k = n++;
+      lines.set(k, on);
+      return { send: t => post([k, t]), close: () => lines.delete(k) && post([k, null]) };
+    },
+    // Also before the rooms stand: whoever presses «Создать комнату» twice has only the second one.
+    close() {
+      over = true;
+      lines.clear();
+      end?.();
+    },
+  };
+}
+
+const SEARCH = {
+  offline: 'Нет связи с интернетом: комнату {0} пока не найти.',
+  silent: 'Комната {0} пока не отвечает, ищем дальше. Проверьте код: хозяин должен быть в комнате.',
+  found: 'Комната {0} нашлась, соединяемся…',
+  stuck: 'Напрямую соединиться не выходит: одна из сетей этого не даёт. Хозяин комнаты может открыть путь в обход, ждём. Или смените сеть, например мобильную на Wi-Fi.',
+};
+const ENDS = {
+  stuck: 'Соединиться с комнатой {0} не вышло: одна из сетей не пускает. Попробуйте другую сеть.',
+  silent: 'Комната {0} не ответила. Проверьте код: хозяин должен быть в комнате.',
+  lost: 'Комната {0} не отвечает.',
+  bye: 'Хозяин закрыл комнату.',
+  full: 'В комнате уже 12 игроков.',
+};
+
+// page: hear(m) gets what the room says; left(): the room is gone, and it was not the player who left; changed(): the invitation of the lobby is
+// another one now; quiet(yes): the friend's page is not heard for a moment; me(): who comes into a room; idle(): the player is in the menu;
+// solo(): in a race without friends; racing(): in any race.
+export function online(page) {
+  let home = null, own = null, far = null, line = null, gate = null;
+  let wire = null, wan = null, wanted = '', making = false, broken = false, losses = 0, ping = 0, pongs = [];
+
+  const status = (...t) => $('#net').replaceChildren(...t);
+  // On a phone the messages of the menu stand below the edge of the screen: the answer to what the player has just pressed comes into sight.
+  const point = () => {
+    const n = $('#net');
+    n.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    n.animate([{ opacity: 0 }, { opacity: 1 }], 700);
+  };
+  // Without a place for rooms their button only looks switched off: whoever presses it is shown why.
+  const able = () => {
+    $('#create').setAttribute('aria-disabled', !(home || ALONE && FAR));
+    $('#addr').hidden = !APP || !!home;
+  };
+  // What the menu says when nothing has just happened.
+  function rest() {
+    able();
+    if (wanted)
+      return;
+    const lan = wan?.lan ?? [], t = [];
+    if (wan?.owner)
+      t.push(...lan.length ? [say('Создайте комнату и отправьте друзьям код. В вашей сети игра открывается и в браузере: '), el('b', lan.join(say('  или  ')))] : [say('Чтобы играть с друзьями, подключите компьютер к сети.')]);
+    else if (wan)
+      t.push(APP ? say('Комнаты на компьютере {0}', new URL(site()).hostname) : say('Сервер на связи.'));
+    else if (!ALONE)
+      t.push(broken ? say('Нет связи с сервером. Гонка с ботами доступна, подключаемся снова…') : '');
+    else
+      t.push(FAR ? say('Чтобы играть с друзьями, создайте комнату и отправьте им код. Сеть у каждого может быть своя.') : say('Гонка с ботами идёт без сети. Играть с друзьями этот браузер не умеет: обновите его.'));
+    if (wan?.owner && web.version && older(VERSION, web.version))
+      t.push(Object.assign(el('a', say('Вышла новая версия игры')), { href: SITE, target: '_blank' }));
+    status(...t);
+  }
+  asked.then(() => {
+    rest();
+    page.changed();
+  });
+
+  function hear(from, m) {
+    if (m.k === 'pong') {
+      // The shortest of the last answers: the others waited for a busy page, not for the line.
+      if (from === (line || home)) {
+        pongs = [...pongs, performance.now() - m.t].slice(-5);
+        ping = Math.min(...pongs);
+      }
+    }
+    else if (m.k === 'net')
+      from === home && news(m);
+    else if (m.k === 'rooms')
+      from === home && page.hear(m);
+    else if (m.k === 'err')
+      refused(from, m);
+    else {
+      if (m.k === 'joined')
+        enter(from, m.code);
+      if (from === line)
+        page.hear(m);
+    }
+  }
+  // Without the rooms that the page keeps itself.
+  const shut = () => {
+    own?.close();
+    own = null;
+  };
+  function news(m) {
+    wan = m;
+    // The program was replaced while its page stood open. A race is driven to its end first, see leave().
+    if (!APP && m.v !== VERSION && !page.racing() && sessionStorage.getItem('karambol.v') !== m.v) {
+      sessionStorage.setItem('karambol.v', m.v);
+      return location.reload();
+    }
+    gate?.way(m.url);
+    rest();
+    page.changed();
+  }
+  function refused(from, m) {
+    // The program does not know this room. It was started anew, or the room is somewhere in the internet.
+    if (from === home && wan?.owner && made('home', m.lost))
+      return create(m.lost);
+    if (from === home && isCode(m.lost) && FAR && !made('home', m.lost))
+      return m.lost === wanted || go(m.lost);
+    quit();
+    status(say(m.t));
+    page.left();
+    point();
+  }
+  function enter(from, code) {
+    // The player has started a race alone in the meantime.
+    if (page.solo())
+      return from === own ? shut() : from.send({ k: 'leave' });
+    line = from;
+    if (from !== far)
+      stop();
+    wanted = '';
+    losses = 0;
+    pongs = [];
+    history.replaceState(null, '', '#' + code);
+    // Whoever has made the room lets friends in from the internet, after a new start of the page too, and so does the computer with the program.
+    if (making)
+      kept.setItem('karambol.made', (from === own ? 'own ' : 'home ') + code);
+    gate?.close();
+    gate = null;
+    if (FAR && (from === own || from === home && (wan?.owner || made('home', code)))) {
+      gate = door(code, from === own ? own.dial : on => dial(new URL('/ws?guest', site()), on), page.changed);
+      gate.way(wan?.url);
+    }
+    rest();
+  }
+
+  // --- a friend's room
+  // Whatever has not led into a room yet ends.
+  const stop = () => {
+    far?.close();
+    far = null;
+    wanted = '';
+    if (line !== own)
+      shut();
+  };
+  const quit = () => {
+    stop();
+    making = false;
+    forget();
+    rest();
+  };
+  function go(code, again) {
+    stop();
+    wanted = code;
+    const b = el('button', say('Отменить')), tell = t => status(say(t, code), b);
+    b.onclick = quit;
+    const join = () => far.send({ k: 'join', code, ...page.me() });
+    const over = why => {
+      const inside = line === far;
+      far = null;
+      if (inside) {
+        line = null;
+        page.left();
+      }
+      if (why === 'lost' && (inside || losses++ < 3))
+        return go(code, true);
+      wanted = '';
+      forget();
+      status(ENDS[why] ? say(ENDS[why], code) : older(VERSION, why) ? say('У хозяина комнаты игра новее: обновите свою.') : say('У хозяина комнаты старая версия игры: её нужно обновить.'));
+      point();
+    };
+    tell(again ? 'Связь с комнатой {0} прервалась, подключаемся снова…' : 'Ищем комнату {0}…');
+    far = visit(code, {
+      open: join,
+      message: m => hear(far, m),
+      state: s => line === far ? page.quiet(s === 'quiet') : SEARCH[s] && tell(SEARCH[s]),
+      way(url) {
+        const w = dial(new URL('/ws', url), { open: join, message: f => hear(far, read(f)), close: () => over('lost') });
+        far = { send: m => w.send(JSON.stringify(m)), close: w.close };
+      },
+      close: over,
+    });
+  }
+
+  // --- the program on a computer
+  // Only the newest attempt counts: whatever an older one still waits for is dropped. heard: when the computer that the player has named, or
+  // that has the room of the player, last answered. It is not left for another one at the first silence: a line through the internet may stumble.
+  // typed: the attempt that waits for the answer of a typed address; nothing that happens to the old line may take its place.
+  let seek = 0, silent = 0, heard = 0, typed = 0, tries = 0;
+  const later = (ms, n = seek) => setTimeout(() => n === seek && connect(), ms);
+  function cut() {
+    wire?.close();
+    const inside = line && line === home;
+    wire = home = wan = null;
+    page.hear({ k: 'rooms', rooms: [] });
+    if (inside) {
+      gate?.close();
+      gate = line = null;
+      page.left();
+    }
+  }
+  async function connect() {
+    const n = ++seek;
+    // The app looks through the whole network: not during a race and not from the pocket.
+    if (APP && (!page.idle() || document.hidden))
+      return later(3000);
+    tries++;
+    const loyal = heard && performance.now() - heard < 20000, q = await find(loyal);
+    if (n !== seek)
+      return;
+    if (loyal && !q)
+      return later(2000);
+    // An iPhone first asks its owner whether the app may look around in the network, and finds nothing until then: in the first minute it looks often.
+    if (!q)
+      return later(tries < 8 ? 5000 : 60000);
+    heard = loyal ? performance.now() : 0;
+    settle(q.at);
+    if (!q.fits)
+      return other(q.v);
+    cut();
+    const w = wire = dial(new URL('/ws', site()), {
+      open() {
+        tries = silent = 0;
+        broken = false;
+        home = { send: m => w.send(JSON.stringify(m)) };
+        const code = invited();
+        if (code && !line && !page.solo())
+          home.send({ k: 'join', code, ...page.me() });
+      },
+      message(f) {
+        silent = 0;
+        hear(home, read(f));
+      },
+      close: lost,
+    });
+  }
+  function lost() {
+    broken = true;
+    cut();
+    rest();
+    if (typed === seek)
+      return;
+    heard = invited() ? performance.now() : 0;
+    later(Math.min(8000, 1000 * tries));
+  }
+  // The computer has another version of the game, and the two do not understand each other.
+  function other(v) {
+    cut();
+    rest();
+    if (!wanted)
+      $('#net').prepend(say(older(VERSION, v) ? 'На компьютере {0} игра новее: обновите приложение. ' : 'На компьютере {0} старая версия игры: обновите её. ', new URL(site()).hostname));
+    later(heard ? 10000 : 30000);
+  }
+  // Two computers may run the game in one house, and a friend's one stands elsewhere: the app goes where it is told.
+  $('#addr').onsubmit = async e => {
+    e.preventDefault();
+    const text = $('#at').value.trim();
+    if (!text)
+      return;
+    stop();
+    const n = typed = ++seek;
+    status(say('Подключаемся…'));
+    const q = await reach(text);
+    if (n !== seek)
+      return;
+    typed = 0;
+    if (!q) {
+      status(/^https:|trycloudflare/i.test(text) ? say('Приглашение через интернет не отвечает. Ссылка действует, пока у хозяина открыта программа, и каждый раз новая: попросите прислать её снова.')
+        : say('По этому адресу игра не отвечает. Проверьте, что телефон в той же сети Wi-Fi, не в гостевой, и выключите на нём VPN и мобильные данные.'));
+      return home || later(10000);
+    }
+    heard = performance.now();
+    // The code of a room belongs to its computer.
+    if (q.code || q.at !== store.get('base'))
+      history.replaceState(null, '', q.code ? '#' + q.code : location.pathname);
+    settle(q.at);
+    q.fits ? connect() : other(q.v);
+  };
+  // Back from another app or from the pocket: a computer that is on by now is found at once.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || typed === seek || home || ALONE && !APP)
+      return;
+    tries = 0;
+    heard &&= performance.now();
+    connect();
+  });
+
+  setInterval(() => {
+    const m = { k: 'ping', t: performance.now(), p: Math.round(ping) };
+    if (line !== home)
+      line?.send(m);
+    if (!home || page.solo())
+      return;
+    // A computer that has fallen asleep or left the network does not say so: it only stops answering. In a room there is more to lose.
+    if (++silent > (line === home ? 10 : 5))
+      return lost();
+    home.send(m);
+    if (page.idle())
+      home.send({ k: 'list' });
+  }, 1500);
+
+  function create(code) {
+    stop();
+    if (!home && !(ALONE && FAR))
+      return point();
+    if (!home && !own) {
+      const rooms = keep(), talk = rooms.dial({ message: f => hear(mine, read(f)) }), mine = { ...rooms, send: m => talk.send(JSON.stringify(m)) };
+      own = mine;
+    }
+    making = true;
+    status(say('Создаём комнату…'));
+    (own || home).send({ k: 'create', code, open: true, ...page.me() });
+  }
+  function leave() {
+    if (line === own) {
+      gate?.close(true);
+      shut();
+    }
+    else {
+      gate?.leave();
+      if (line === home)
+        home?.send({ k: 'leave' });
+    }
+    gate = line = null;
+    stop();
+    kept.removeItem('karambol.made');
+    making = false;
+    forget();
+    if (wan && wan.v !== VERSION)
+      news(wan);
+  }
+  function join(code) {
+    if (line) {
+      leave();
+      page.left();
+    }
+    stop();
+    making = false;
+    if (home)
+      home.send({ k: 'join', code, ...page.me() });
+    else
+      FAR && isCode(code) ? go(code) : point();
+  }
+
+  rest();
+  if (ALONE && FAR && invited())
+    made('own', invited()) ? create(invited()) : go(invited());
+  if (APP || !ALONE)
+    connect();
+
+  return {
+    create: () => create(), join, leave, quit,
+    send: m => line?.send(m),
+    get ping() { return ping; },
+    // What the lobby has for those who are not there yet. links: [title, text to copy, whether it is also shown, to be typed on another device]; note:
+    // how they get in; way: the state of the way through the internet for a friend without the game or without a direct line, see tunnel.js.
+    invite(code) {
+      const links = [], lan = wan?.lan ?? [], stuck = !!gate?.stuck;
+      if (gate || line === far)
+        links.push(web.version ? [say('Скопировать приглашение'), `${SITE}play/#${code}`] : [say('Скопировать код'), code]);
+      if (line === home && wan?.url)
+        links.push([say('Скопировать интернет-ссылку'), `${wan.url}/#${code}`]);
+      if (line === home && wan?.owner && lan.length)
+        links.push([say('Скопировать ссылку для вашей сети'), `${lan[0]}/#${code}`, true]);
+      if (!links.length && line === home && !wan?.owner)
+        links.push([say('Скопировать приглашение'), `${site()}/#${code}`]);
+      const way = line === home && wan?.owner && (stuck || !web.version || wan.state !== 'off') ? wan : null;
+      let note = '';
+      if (stuck)
+        note = way ? 'Друг не может подключиться напрямую: одна из сетей этого не даёт. Создайте интернет-ссылку, и он войдёт в обход сам.'
+          : 'Друг не может подключиться напрямую: одна из сетей этого не даёт. Смените сеть, например мобильную на Wi-Fi, или создайте комнату в программе на компьютере.';
+      else if (gate && !gate.open)
+        note = line === own ? 'Нет связи с интернетом: друзья пока не войдут.' : 'Нет связи с интернетом: друзья войдут только из вашей сети.';
+      else if (gate)
+        note = way ? 'Друзья войдут по этому коду из любой сети. Друг без игры сыграет в браузере по интернет-ссылке.' : 'Друзья войдут по этому коду из любой сети.';
+      else if (wan?.owner && line === home && !lan.length)
+        note = 'Чтобы играть с друзьями, подключите компьютер к сети.';
+      return { links, note: say(note), way, listed: line === home };
+    },
+    // The way through the internet is opened or closed.
+    way: on => home?.send({ k: 'internet', on }),
+  };
+}

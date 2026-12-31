@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Karambol</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d0f"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Karambol">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230c0d0f'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23ff5a1f' stroke-width='8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script></head><body>
+<canvas id="gl" aria-label="Игровое поле"></canvas>
+
+<main id="menu" class="screen">
+  <header><h1 aria-label="Karambol"><span aria-hidden="true">Karamb<i></i>l</span></h1>
+    <div class="row"><button id="app" type="button" hidden>Приложение</button><label for="nick">Ваше имя</label><input id="nick" maxlength="16" autocomplete="off" aria-label="Ваше имя"><button id="lang" type="button"></button></div></header>
+  <nav class="list" data-walk><button id="solo">Гонка с ботами</button><button id="create">Создать комнату</button>
+    <form id="joinform"><label for="code">Войти в комнату</label><input id="code" maxlength="6" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Код" autocomplete="off"><button>Войти</button></form>
+    <button class="howbtn" type="button">Как играть</button><button class="keysbtn" type="button">Управление</button><button class="setbtn" type="button">Настройки</button></nav>
+  <section class="friends" data-walk><div id="rooms"></div><div id="net" role="status"></div><form id="addr" hidden><input id="at" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="192.168.1.5" aria-label="Адрес компьютера"><button>Подключить</button></form></section>
+  <section class="garage"><div class="pickcar"><button id="prev" aria-label="Предыдущая машина">‹</button><div><h2 id="cname"></h2><p id="ckind"></p></div><button id="next" aria-label="Следующая машина">›</button></div><div id="bars"></div><div id="paints"></div></section>
+  <footer class="tips"></footer>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <div class="shot" aria-hidden="true"></div>
+  <header><h2 id="ltitle"></h2><b id="lcode"></b><div id="invite"></div><p id="note" role="status"></p><div id="wan" hidden><button></button><p role="status"></p></div></header>
+  <section class="people"><ul id="members"></ul><div id="chat" aria-live="polite"></div><form id="say"><input id="msg" list="phrases" maxlength="140" placeholder="Сообщение" aria-label="Сообщение" autocomplete="off"><datalist id="phrases"></datalist><button>Отправить</button></form></section>
+  <section class="where"><div id="tmap" aria-hidden="true"></div><h2 id="tname"></h2><p id="tnote"></p><dl id="tfacts"></dl></section>
+  <div id="opts"></div><div id="tracks"></div>
+  <footer class="row"><button id="leave">Выйти</button><button id="garage">Сменить машину</button><span id="wait" role="status"></span><button id="ready"></button><button id="start" class="main">Старт</button></footer>
+</main>
+
+<div id="hud" hidden>
+  <div id="place"><small>Место</small><b></b><span></span></div><div id="lap"><b></b><span></span></div><div id="gaps"></div><ol id="board" hidden></ol>
+  <canvas id="map"></canvas><div id="speed"><b>0</b><span>км/ч</span><i></i></div><div id="feed" aria-live="polite"></div>
+  <div id="behind" aria-hidden="true"></div><div id="sight" aria-hidden="true">◆</div><div id="hp" aria-label="Прочность"></div><div id="warn"></div>
+  <div id="big" role="status"></div><div id="talk" aria-live="polite"></div><div id="closing" aria-hidden="true"><i></i><i></i></div><div id="hint" hidden></div>
+</div>
+<div id="touch"></div><div id="edges"></div>
+<div id="turn"><i></i><h2>Поверните телефон боком</h2><p>Экран не поворачивается? Выключите блокировку поворота.</p></div>
+<main id="results" class="screen" hidden><section><p id="rtrack"></p><h2 id="rtitle"></h2><div class="scroll"><table><thead><tr><th>Место</th><th>Гонщик</th><th>Машина</th><th id="rcol">Время</th><th>Лучший круг</th><th>Подбито</th></tr></thead><tbody id="rows"></tbody></table></div><div class="row"><button id="again" class="main"></button><button id="quit">В меню</button></div></section></main>
+<dialog id="pause"><div class="list"><button id="resume">Продолжить</button><button id="redo">Начать заново</button><button class="howbtn" type="button">Как играть</button><button class="keysbtn" type="button">Управление</button><button class="setbtn" type="button">Настройки</button><button id="exit">Выйти из гонки</button></div><div><dl id="legend"></dl><p id="goeson">В сетевой игре гонка продолжается.</p></div></dialog>
+<dialog id="settings"><h2>Настройки</h2><div class="set"><label for="snd">Звук</label><input id="snd" type="range" min="0" max="10"><label for="mus">Музыка</label><input id="mus" type="range" min="0" max="10"><span id="wheel-t">Руль</span><button id="wheel" aria-labelledby="wheel-t wheel"></button><span id="gfx-t">Графика</span><button id="gfx" aria-labelledby="gfx-t gfx"></button><span id="sway-t">Тряска экрана</span><button id="sway" aria-labelledby="sway-t sway"></button><span id="cross-t">Подсказка клавиш в гонке</span><button id="cross" aria-labelledby="cross-t cross"></button><span id="buzz-t">Вибрация</span><button id="buzz" aria-labelledby="buzz-t buzz"></button><span id="full-t">Окно</span><button id="full">Во весь экран</button></div><form method="dialog" class="row"><button class="main">Готово</button><a id="privacy" target="_blank" hidden>Конфиденциальность</a></form></dialog>
+<dialog id="droid"><h2>Приложение для Android</h2><p>В нём вся игра: гонка с ботами идёт без компьютера, рулить можно наклоном. Нужен Android 11 или новее.</p><ol><li>Нажмите «Скачать». Браузер может предупредить о файле: он не из Google Play, а по домашней сети идёт без шифрования. Согласитесь сохранить.</li><li>Откройте файл из загрузок браузера и разрешите браузеру устанавливать приложения. Если Google Play предложит проверку, согласитесь.</li><li>Samsung не ставит? Настройки, Безопасность и конфиденциальность, Автоблокировка: выключите на время установки.</li></ol><form method="dialog" class="row"><button id="get" type="button" class="main">Скачать</button><button>Закрыть</button></form></dialog>
+<dialog id="keys"></dialog>
+<dialog id="layout"></dialog>
+<dialog id="how"><h2>Как играть</h2><div class="in"></div><form method="dialog" class="row"><button class="main">Готово</button></form></dialog>
+<div id="load" hidden><div class="shot" aria-hidden="true"></div><div id="lmap" aria-hidden="true"></div><div class="what"><p>Загружаем трассу</p><b></b><small id="src"></small></div><div id="lkeys"></div></div>
+<script>[].toSpliced&&HTMLScriptElement.supports('importmap')||(document.body.innerHTML='<div class="old"><p>Игра не запустится: браузер этого устройства слишком старый. На Android обновите в Google Play «Android System WebView» и Chrome. На iPhone обновите iOS: нужна 16.4 или новее.</p><p>This browser is too old for the game. On Android update “Android System WebView” and Chrome in Google Play. On an iPhone update iOS: it needs 16.4 or newer.</p></div>')</script>
+<script type="module" src="client/main.js"></script></body></html>

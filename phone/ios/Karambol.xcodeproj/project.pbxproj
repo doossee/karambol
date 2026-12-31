@@ -1,0 +1,252 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		85D958DABF91B44FFB6FACCC /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA98C79EFE0A500650C011F4 /* App.swift */; };
+		EE3C96C5B071BA40493DF994 /* Game.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC16E43387E493E6714047E3 /* Game.swift */; };
+		550295CE9A7588EDB8B1CE07 /* Files.swift in Sources */ = {isa = PBXBuildFile; fileRef = D838FB7A5286309B81E3FE59 /* Files.swift */; };
+		7048883ADAECC912329CF7BE /* Nets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E2B9DE97A34F7FDF54F491E /* Nets.swift */; };
+		5A1D0C7E94B3F26807E1C9D4 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 8C42E7F1A06B9D355E2B7F10 /* InfoPlist.strings */; };
+		6B0E94A2D7F1385C4A21E8B3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1D93C5E07A4B2F68E3096D17 /* Assets.xcassets */; };
+		A7420F5B9C6E13D80B57F2C1 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = C4E8716A05D92B3FF1A0637E /* PrivacyInfo.xcprivacy */; };
+		28033683606A5027B5687EAF /* public in Resources */ = {isa = PBXBuildFile; fileRef = C745BB1D87201DA11AD014A9 /* public */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		DA98C79EFE0A500650C011F4 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		CC16E43387E493E6714047E3 /* Game.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Game.swift; sourceTree = "<group>"; };
+		D838FB7A5286309B81E3FE59 /* Files.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Files.swift; sourceTree = "<group>"; };
+		5E2B9DE97A34F7FDF54F491E /* Nets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Nets.swift; sourceTree = "<group>"; };
+		1D93C5E07A4B2F68E3096D17 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		C4E8716A05D92B3FF1A0637E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E05A3B7C8D1F4692B7C3D540 /* stamp.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = stamp.sh; sourceTree = SOURCE_ROOT; };
+		C745BB1D87201DA11AD014A9 /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; name = public; path = ../../public; sourceTree = SOURCE_ROOT; };
+		3F7B15D86EC24A90B1D7E6A2 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		9B94D0BE65349DC8AAB45904 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D2A57DC1D883FD21FB995169 /* Karambol.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Karambol.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		FAD58DE7366495DB4650CFEF = {
+			isa = PBXGroup;
+			children = (
+				107135D82C0898ACC5295C33 /* Karambol */,
+				C745BB1D87201DA11AD014A9 /* public */,
+				E523578EDF7A49E2DCAE3528 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		107135D82C0898ACC5295C33 /* Karambol */ = {
+			isa = PBXGroup;
+			children = (
+				DA98C79EFE0A500650C011F4 /* App.swift */,
+				CC16E43387E493E6714047E3 /* Game.swift */,
+				D838FB7A5286309B81E3FE59 /* Files.swift */,
+				5E2B9DE97A34F7FDF54F491E /* Nets.swift */,
+				9B94D0BE65349DC8AAB45904 /* Info */,
+				8C42E7F1A06B9D355E2B7F10 /* InfoPlist.strings */,
+				1D93C5E07A4B2F68E3096D17 /* Assets.xcassets */,
+				C4E8716A05D92B3FF1A0637E /* PrivacyInfo.xcprivacy */,
+				E05A3B7C8D1F4692B7C3D540 /* stamp.sh */,
+			);
+			path = Karambol;
+			sourceTree = "<group>";
+		};
+		E523578EDF7A49E2DCAE3528 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D2A57DC1D883FD21FB995169 /* Karambol.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42AEFBAE01D2DFD981F7DA7D /* Karambol */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 12FDCBE39C8E5F2FDFDB8CDB;
+			buildPhases = (
+				F2AB5FB218DA8B84623F4557 /* Sources */,
+				4F6F5CC3FCCF73F75AE9CCF4 /* Frameworks */,
+				55B558C7EF820E6E00E5993B /* Resources */,
+				93F6D1A84E27C05BB8E4A392 /* Name and version */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Karambol;
+			productName = Karambol;
+			productReference = D2A57DC1D883FD21FB995169 /* Karambol.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXVariantGroup section */
+		8C42E7F1A06B9D355E2B7F10 /* InfoPlist.strings */ = {isa = PBXVariantGroup; children = (3F7B15D86EC24A90B1D7E6A2 /* ru */); name = InfoPlist.strings; sourceTree = "<group>"; };
+/* End PBXVariantGroup section */
+
+/* Begin PBXProject section */
+		46F86FAA6BBF9AC94A7E4595 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; };
+			buildConfigurationList = 26D14F3C3EECB02F490E4889;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, ru, Base);
+			mainGroup = FAD58DE7366495DB4650CFEF;
+			productRefGroup = E523578EDF7A49E2DCAE3528 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (42AEFBAE01D2DFD981F7DA7D /* Karambol */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		55B558C7EF820E6E00E5993B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				28033683606A5027B5687EAF /* public in Resources */,
+				6B0E94A2D7F1385C4A21E8B3 /* Assets.xcassets in Resources */,
+				A7420F5B9C6E13D80B57F2C1 /* PrivacyInfo.xcprivacy in Resources */,
+				5A1D0C7E94B3F26807E1C9D4 /* InfoPlist.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		93F6D1A84E27C05BB8E4A392 /* Name and version */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)");
+			name = "Name and version";
+			outputPaths = ();
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "\"$SRCROOT/stamp.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F2AB5FB218DA8B84623F4557 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				85D958DABF91B44FFB6FACCC /* App.swift in Sources */,
+				EE3C96C5B071BA40493DF994 /* Game.swift in Sources */,
+				550295CE9A7588EDB8B1CE07 /* Files.swift in Sources */,
+				7048883ADAECC912329CF7BE /* Nets.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F76F2F5070883F96D43CA7E8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		4E275D5B35DE93CBAFEFB34F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		2A343E603A2D64755C73B150 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Karambol/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.doossee.racer;
+				PRODUCT_NAME = Karambol;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		3C5975784EB8C8C214FAC427 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Karambol/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.doossee.racer;
+				PRODUCT_NAME = Karambol;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		26D14F3C3EECB02F490E4889 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F76F2F5070883F96D43CA7E8 /* Debug */,
+				4E275D5B35DE93CBAFEFB34F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		12FDCBE39C8E5F2FDFDB8CDB = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2A343E603A2D64755C73B150 /* Debug */,
+				3C5975784EB8C8C214FAC427 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 46F86FAA6BBF9AC94A7E4595 /* Project object */;
+}

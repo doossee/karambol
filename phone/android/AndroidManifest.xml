@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.doossee.racer">
+  <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- The browser notices a change of the network only with this one: a line between players then finds its new way. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+  <uses-permission android:name="android.permission.VIBRATE"/>
+  <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+  <application android:label="@string/name" android:icon="@mipmap/icon" android:theme="@style/Game" android:appCategory="game" android:allowBackup="false" android:dataExtractionRules="@xml/nothing" android:usesCleartextTraffic="true" android:enableOnBackInvokedCallback="true">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTask" android:screenOrientation="sensorLandscape"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|colorMode|touchscreen|fontScale|fontWeightAdjustment|keyboard|keyboardHidden|navigation|uiMode|locale|layoutDirection|grammaticalGender|mcc|mnc|assetsPaths">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

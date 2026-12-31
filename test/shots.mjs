@@ -1,0 +1,11 @@
+// Dev-only visual check: drives real Chromium. PW points at any installed playwright-core.
+import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)(process.env.PW);
+const out = process.argv[2], ids = process.argv.slice(3), b = await chromium.launch({ channel: 'chrome', headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const one = async id => { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }), log = []; p.on('pageerror', e => log.push('ERR ' + e.message)); p.on('console', m => /error|warn/i.test(m.type()) && log.push(m.text().slice(0, 300)));
+  await p.goto((process.env.URL || 'http://localhost:7790/')); await p.waitForTimeout(900); if (id === 'menu') { await p.screenshot({ path: `${out}/menu.png` }); await p.click('#solo'); await p.waitForTimeout(300); await p.screenshot({ path: `${out}/lobby.png` }); console.log(id, log); return; }
+  await p.evaluate(async () => { const { botDrive } = await import('/shared/physics.js'); window.karambolAuto = r => ({ ...botDrive(r.me.b, r.me.spec, r.tr, r.me.b.d * .5, 1), look: false }); });
+  await p.click('#solo'); await p.click(`[data-t=${id}]`); await p.click('#start'); await p.waitForFunction(() => karambol.race && karambol.race.t > 3.5, null, { timeout: 40000 }); await p.screenshot({ path: `${out}/${id}-1.png` });
+  const f = await p.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(), k = () => { n++; performance.now() - t > 3000 ? r(Math.round(n / 3)) : requestAnimationFrame(k); }; k(); })); await p.waitForFunction(() => karambol.race.t > 15, null, { timeout: 60000 }); if (process.env.BOOM) { await p.evaluate(() => { const r = karambol.race, b = r.me.b, x = b.x + Math.sin(b.h) * 30 + 3, z = b.z + Math.cos(b.h) * 30; r.dust.blast(x, b.y + .5, z, 2); }); await p.waitForTimeout(140); } await p.screenshot({ path: `${out}/${id}-2.png` });
+  console.log(id, 'fps', f, await p.evaluate(() => { const r = karambol.race; return { tri: karambol.renderer.info.render.triangles, sites: r.world.sites, v: Math.hypot(r.me.b.vx, r.me.b.vz) | 0, lap: r.me.lap, pos: r.pos.indexOf(1) + 1 }; }), log); await p.close(); };
+const n = 2; for (let i = 0; i < ids.length; i += n) await Promise.all(ids.slice(i, i + n).map(one));
+await b.close();

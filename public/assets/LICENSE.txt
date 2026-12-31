@@ -1,0 +1,16 @@
+Surface scans: Poly Haven (polyhaven.com), CC0 1.0.
+concrete_wall_003
+aerial_beach_01
+leafy_grass
+red_laterite_soil_stones
+red_brick
+beige_wall_001
+grey_roof_tiles_02
+sandstone_blocks_05
+bark_brown_02
+large_square_pattern_01
+
+Made for this game with the scripts in art/, without any photo:
+road-agg, road-decals, road-noise (road.py), fx-a, fx-b (smoke.py), clouds-* (clouds.mjs).
+
+Pictures of the game itself: shot-*, thumb-*.

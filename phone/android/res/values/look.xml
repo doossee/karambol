@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="ink">#0c0d0f</color>
+  <style name="Game" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+    <item name="android:windowBackground">@color/ink</item>
+    <item name="android:windowSplashScreenBackground">@color/ink</item>
+    <item name="android:windowLayoutInDisplayCutoutMode">always</item>
+  </style>
+  <string name="fail">Close other apps or update Android System WebView.</string>
+</resources>

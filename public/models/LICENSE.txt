@@ -1,0 +1,19 @@
+alps.bin, alps-w.bin, alps-c.webp, alps-n.webp
+  Derived from swissALTI3D and SWISSIMAGE. Source: Federal Office of Topography swisstopo.
+  Open data: free use, including commercial, with the source named.
+  https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+
+rio.bin, rio-w.bin, rio-c.webp, rio-n.webp
+  Contains modified Copernicus Sentinel data 2024 (Sentinel-2).
+  Heights: Copernicus DEM GLO-30, produced using Copernicus WorldDEM-30 (c) DLR e.V. 2010-2014 and
+  (c) Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+monument.bin, monument-w.bin, monument-c.webp, monument-n.webp
+  Derived from USGS 3DEP heights and USDA NAIP aerial photos, courtesy of the U.S. Geological Survey. Public domain.
+
+city-samarkand.bin, city-paris.bin, city-dubai.bin, city-tokyo.bin, city-newyork.bin, city-rio.bin
+  Building outlines and heights derived from OpenStreetMap. (c) OpenStreetMap contributors.
+  These files are a derived database and stay under the Open Database License (ODbL) 1.0:
+  https://www.openstreetmap.org/copyright  https://opendatacommons.org/licenses/odbl/1-0/
+
+Everything else in this folder was made for this game with the scripts in art/.

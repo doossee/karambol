@@ -9,7 +9,7 @@ const SCRAPE = 14, BITE = 1.8, DAZE = 2.4, AHEAD = .60; // wall: drag while touc
 const RUSH = 21, FASTER = 17; // push of the boost, and how much it adds to the top speed, m/s
 // What the bend gains besides plain steering on the gas. swing: how fast the way of a sliding car follows its nose, 1/s; whip: the same with the boost on;
 // pull: side grip that the boost adds; coast: how hard the car slows down off the gas. The test ground gives a car its own `feel`.
-export const FEEL = { swing: .42, whip: 1.25, pull: .06, coast: .8 };
+export const FEEL = { swing: .48, whip: .84, pull: .06, coast: .8 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, k) => a + (b - a) * k;
 const ramp = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -290,8 +290,8 @@ export function stepCar(c, spec, inp, dt, tr) {
     c.ay += (sideA - c.ay) * Math.min(1, h * 24);
     vf += fwdA * h;
     vl += sideA * h;
-    // In a slide the way of the car follows its nose, and with the boost on it does so at once: that is how one leaves a bend taken too fast.
-    const swing = fly || vf < 5 ? 0 : D3 * lerp(SWING * lerp(.7, 1, c.thr), WHIP, c.bst) * spec.g0 / 30 * clamp(-beta * c.dir, 0, .7);
+    // In a slide the way of the car follows its nose, and with the boost on faster: that is how one leaves a bend taken too fast. The root lets a car of small slides gain from it too.
+    const swing = fly || vf < 5 ? 0 : D3 * lerp(SWING * lerp(.7, 1, c.thr), WHIP * Math.sqrt(.58 / spec.angle), c.bst) * spec.g0 / 30 * clamp(-beta * c.dir, 0, .7);
     if (swing) {
       const t = c.dir * swing * h, k = Math.cos(t), n = Math.sin(t), was = vf;
       vf = vf * k - vl * n;

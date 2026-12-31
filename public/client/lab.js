@@ -7,13 +7,15 @@ import { copy, el, store } from './dom.js';
 import { say } from './lang.js';
 
 const SPEEDS = [100, 150, 200];
+// How the usual car bends now. Dials set against other usual values would mean something else, so they are forgotten.
+const BASE = WAYS.map(([id]) => turned(CARS[4], 150 / 3.6, id).toFixed(1)).join();
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // again(car, track): starts the test once more with another car or on another track.
 export class Lab {
   constructor(box, { again, phone }) {
     const saved = store.get('lab', {}) ?? {};
-    Object.assign(this, { box, phone, dials: cleanDials(saved.dials), ball: Number.isInteger(saved.ball) && saved.ball < ITEMS.length ? saved.ball : 5, plain: false, race: null, wait: 0 });
+    Object.assign(this, { box, phone, dials: cleanDials(saved.base === BASE ? saved.dials : null), ball: Number.isInteger(saved.ball) && saved.ball < ITEMS.length ? saved.ball : 5, plain: false, race: null, wait: 0 });
     this.track = TRACKS.some(t => t.id === saved.track) ? saved.track : 'dubai';
     // On a phone the panel takes the place of the controls, so there it waits behind its button.
     this.open = !phone;
@@ -95,7 +97,7 @@ export class Lab {
   }
   // The game stands still while the panel covers the controls of a phone.
   get holds() { return this.phone && this.open && !!this.race; }
-  save() { store.set('lab', { dials: this.dials, ball: this.ball, track: this.track }); }
+  save() { store.set('lab', { base: BASE, dials: this.dials, ball: this.ball, track: this.track }); }
   show(open) {
     this.open = open;
     this.body.hidden = !open;

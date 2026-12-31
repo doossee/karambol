@@ -35,13 +35,13 @@ test('the program ends with its window, waits for friends and for a page that lo
   assert.equal(is({ since: 20 }), false); assert.equal(is({ since: 31 }), true, 'the browser stays without a window');
   assert.equal(is({ seen: false, since: 99 }), false, 'the page has not come yet'); assert.equal(is({ seen: false, since: 20, gone: 20 }), false, 'handed over to a browser that runs'); assert.equal(is({ seen: false, since: 31, gone: 31 }), true);
 });
-// A browser is a script here: it notes what it was started with and ends with the code it is told.
+// A browser is a script here: it notes what it was started with and ends with the code it is told. PATH holds nothing else, or a real browser of this computer would open.
 const play = async (codes, more = '') => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'window-')), at = f => path.join(dir, f);
-  for (const [name, [code, wait]] of Object.entries(codes)) fs.writeFileSync(at(name), `#!/bin/sh\necho ${name} "$1" >> '${at('starts')}'\nsleep ${wait}\nexit ${code}\n`, { mode: 0o755 });
+  for (const [name, [code, wait]] of Object.entries(codes)) fs.writeFileSync(at(name), `#!/bin/sh\necho ${name} "$1" >> '${at('starts')}'\n/bin/sleep ${wait}\nexit ${code}\n`, { mode: 0o755 });
   const kid = spawn(process.execPath, ['--input-type=module', '-e', `Object.defineProperty(process, 'platform', { value: 'linux' }); const { openWindow } = await import(${JSON.stringify(new URL('../desktop/window.js', import.meta.url).href)});
     const t = performance.now(), out = {}; out.opened = await openWindow('http://localhost:1/', () => { out.gone = (out.gone ?? 0) + 1; }); out.ms = performance.now() - t; ${more} console.log(JSON.stringify(out));`],
-    { env: { PATH: `${dir}:/usr/bin:/bin`, HOME: dir, NODE_OPTIONS: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+    { env: { PATH: dir, HOME: dir, NODE_OPTIONS: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
   let text = ''; for await (const d of kid.stdout) text += d;
   const starts = fs.existsSync(at('starts')) ? fs.readFileSync(at('starts'), 'utf8').trim().split('\n') : []; fs.rmSync(dir, { recursive: true, force: true });
   return { ...JSON.parse(text), starts };

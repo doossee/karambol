@@ -253,7 +253,7 @@ class Plate {
 
 // How far beside the own line, m, a car behind may drive so that the ball thrown back still strikes it nine times out of ten.
 const WIDE = { bitok: 1.4, duplet: 2.4, luza: 2.1 };
-const HINT = [['fire', 'вперёд'], ['drop', 'выбросить'], ['back', 'назад'], ['next', 'следующий']];
+const HINT = [['fire', 'вперёд'], ['next', 'следующий'], ['back', 'назад'], ['drop', 'выбросить']];
 export class Hud {
   constructor(race, renderer, keys) {
     Object.assign(this, { race, renderer, keys });
@@ -522,7 +522,7 @@ export class Hud {
     }
     this.p = p || this.p;
     const T = Math.max(0, hunt ? cfg.time - Math.max(0, race.t) : race.finish ?? race.t);
-    put($('#lap b'), hunt ? say('Очки {0}', me.score) : say('Круг {0}/{1}', clamp(me.lap + 1, 1, cfg.laps), cfg.laps));
+    put($('#lap b'), hunt ? say('Очки {0}', me.score) : cfg.mode === 'test' ? say('Круг {0}', me.lap + 1) : say('Круг {0}/{1}', clamp(me.lap + 1, 1, cfg.laps), cfg.laps));
     put($('#lap span'), `${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}${hunt ? '' : '.' + Math.floor(T * 10 % 10)}`);
     put($('#speed b'), String(Math.round(sp * 3.6)));
     put($('#speed i'), me.b.gear == null ? '' : me.b.gear < 0 ? 'R' : me.b.gear === 0 ? 'N' : String(me.b.gear));

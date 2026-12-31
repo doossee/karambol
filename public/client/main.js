@@ -18,6 +18,7 @@ import { Glass } from './glass.js';
 import { arrange } from './arrange.js';
 import './droid.js';
 import { buzz, doing, FEELS, PHONE, SHELL, upright, WHOLE, whole } from './phone.js';
+import { Lab } from './lab.js';
 import { online } from './online.js';
 import { phrase, phrases, words } from './phrases.js';
 import { asked, web } from './web.js';
@@ -258,6 +259,8 @@ async function begin(m) {
     pace.start(r.world.look.sharp || 1.4);
     race = r;
     race.suit(S);
+    if (m.cfg.mode === 'test')
+      lab.enter(race);
     resize();
     r.fx.rehearse(() => draw(r.scene, r.cam, 0));
     if (PHONE) {
@@ -291,6 +294,7 @@ function leaveRace() {
   loadId++;
   missed = null;
   if (race) {
+    lab.leave();
     race.dispose();
     race = null;
     cine.setFilm({});
@@ -336,6 +340,8 @@ function show(s) {
   for (const [k, id] of Object.entries({ menu: '#menu', lobby: '#lobby', hud: '#hud', results: '#results', load: '#load' }))
     $(id).hidden = k !== s && !(s === 'pick' && k === 'menu');
   document.body.dataset.s = s;
+  $('#lab').hidden = s !== 'hud' || !lab.race;
+  document.body.toggleAttribute('data-test', !!lab.race);
   glass?.clear();
   $('#done')?.remove();
   if (s === 'menu')
@@ -445,6 +451,24 @@ $('#solo').onclick = () => {
   local.change({ bots: 7, ...store.get('solo', {}) });
   local.join(on, me());
   show('lobby');
+};
+
+// The test ground: alone, without an end, with the panel of lab.js.
+const lab = new Lab($('#lab'), { phone: PHONE, again(car, track) {
+  S.car = car;
+  local.toLobby();
+  garage();
+  local.set.track = track;
+  local.start();
+} });
+$('#test').onclick = () => {
+  audio.unlock();
+  whole();
+  net.quit();
+  local = new Room('SOLO');
+  Object.assign(local.set, { mode: 'test', bots: 0, track: lab.track });
+  local.join(on, me());
+  local.start();
 };
 
 $('#nick').value = S.name;
@@ -575,7 +599,7 @@ $('#keys').addEventListener('close', () => {
 });
 
 const act = { fire: j => race.use(false, j), back: j => race.use(true, j), drop: j => race.drop(j), next: () => race.swap(), hand: () => race.screen.used('hand'), brake: () => race.screen.used('brake'), reset: () => race.reset(), full, mark: () => race.mark() };
-const busy = () => $('#pause').open || $('#keys').open;
+const busy = () => $('#pause').open || $('#keys').open || lab.holds;
 // One step back: what lies on top closes first. Tells whether there was anything to leave.
 function back() {
   const top = [...document.querySelectorAll('dialog[open]')].at(-1);
@@ -734,8 +758,11 @@ function frame(now) {
   // An upright phone shows only the wish to be turned: the race waits in its menu.
   if (upright.matches && race && screen === 'hud' && !busy())
     pause();
-  if (local && localRun && !busy())
+  if (local && localRun && !busy()) {
     local.update(dt);
+    if (lab.race)
+      lab.update(dt, local.world?.car(myId));
+  }
   if (menuPad(now)) {
     K.hush();
     holds('pad');

@@ -5,13 +5,13 @@ import { say } from './lang.js';
 // id, text, main key, spare key, pad button, spare pad button
 const LIST = [
   ['Езда', [['gas', 'Газ', 'KeyW', '', 7], ['brake', 'Тормоз и задний ход', 'KeyS', '', 6], ['left', 'Руль влево', 'KeyA', '', -1], ['right', 'Руль вправо', 'KeyD', '', -1], ['hand', 'Ручник, занос', 'Space', 'KeyX', 5]]],
-  ['Шары', [['fire', 'Бросить вперёд', 'ArrowUp', '', 3, 12], ['back', 'Бросить назад', 'ArrowDown', '', 0, 13], ['drop', 'Выбросить', 'ArrowLeft', '', 2, 14], ['next', 'Следующий шар', 'ArrowRight', '', 1, 15]]],
+  ['Шары', [['fire', 'Бросить вперёд', 'ArrowUp', '', 3, 12], ['back', 'Бросить назад', 'ArrowDown', '', 0, 13], ['next', 'Следующий шар', 'ArrowLeft', '', 2, 14], ['drop', 'Выбросить', 'ArrowRight', '', 1, 15]]],
   ['Прочее', [['look', 'Взгляд назад', 'KeyC', '', 4], ['list', 'Список гонщиков', 'Tab', '', -1], ['reset', 'Вернуться на трассу', 'KeyR', '', 8], ['full', 'Во весь экран', 'KeyF', '', -1], ['mark', 'Сохранить последние 10 секунд', 'KeyB', '', -1]]],
 ];
 export const ACTIONS = LIST.flatMap(g => g[1]).map(([id, name, key, spare, pad, pad2 = -1]) => ({ id, name, key, spare, pad, pad2 }));
 // Ctrl, Cmd and Alt belong to the browser: Ctrl+W would close the game in the middle of a corner.
 export const banned = code => /^(Control|Meta|OS|Alt|F\d|Escape$)/.test(code);
-const SWAPPED = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'KeyW', back: 'KeyS', drop: 'KeyA', next: 'KeyD' };
+const SWAPPED = { gas: 'ArrowUp', brake: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', fire: 'KeyW', back: 'KeyS', next: 'KeyA', drop: 'KeyD' };
 export const defaults = (swap = false) => Object.fromEntries(ACTIONS.map(a => [a.id, { keys: [swap && SWAPPED[a.id] || a.key, a.spare], pad: a.pad }]));
 // A saved layout may come from an older version: unknown actions are dropped, new ones get their usual key if it is free.
 export function clean(saved) {
@@ -40,6 +40,17 @@ export function clean(saved) {
         return k;
       }), pad: pads.has(D[id].pad) ? -1 : D[id].pad };
   return out;
+}
+
+// The next ball and the one to throw away have changed sides. A layout saved before that, with the two still where they were, changes with them, once.
+const SIDES = 2;
+export function sides(saved) {
+  const { drop, next } = saved ?? {}, was = (a, b) => drop?.keys?.[0] === a && next?.keys?.[0] === b, m = { ...saved };
+  if (was('ArrowLeft', 'ArrowRight') || was('KeyA', 'KeyD'))
+    Object.assign(m, { drop: { ...drop, keys: [next.keys[0], drop.keys[1]] }, next: { ...next, keys: [drop.keys[0], next.keys[1]] } });
+  if (drop?.pad === 2 && next?.pad === 1)
+    Object.assign(m, { drop: { ...m.drop, pad: 1 }, next: { ...m.next, pad: 2 } });
+  return m;
 }
 
 // Gives `code` to a slot; whoever had it receives the old key of that slot, so no action is lost by accident.
@@ -102,7 +113,11 @@ export function activePad() {
 export class Keys {
   constructor(store) {
     this.store = store;
-    this.map = clean(store.get('keys', null));
+    const saved = store.get('keys', null);
+    this.map = clean(saved && store.get('sides', 1) < SIDES ? sides(saved) : saved);
+    if (saved)
+      store.set('keys', this.map);
+    store.set('sides', SIDES);
     this.held = new Set();
     this.was = {};
     this.pad = null;

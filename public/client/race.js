@@ -553,6 +553,8 @@ export class Race {
     if (this.tape.length < 30)
       return;
     const m = { v: 1, at: new Date().toISOString(), track: this.cfg.track, car: this.me.spec.id, dt: DT, cols: 't gas brake steer hand x y z h vx vy vz w spin st slide d i wall boost stun air near'.split(' '), rows: this.tape.slice() };
+    if (this.dials)
+      m.dials = this.dials;
     const body = JSON.stringify(m);
     const ok = await fetch('/moment', { method: 'POST', body }).then(r => r.ok, () => false);
     if (!ok) {

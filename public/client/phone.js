@@ -1,6 +1,11 @@
 // A phone or a tablet: no keys, and little memory. Whatever the game spares there asks this.
 export const PHONE = globalThis.matchMedia?.('(pointer:coarse)').matches ?? false;
 
+// A long press belongs to the button under the finger, not to the text of the page.
+if (PHONE)
+  for (const t of ['selectstart', 'contextmenu'])
+    globalThis.addEventListener?.(t, e => (e.target.nodeType === 1 ? e.target : e.target.parentElement)?.closest('input:not([type=range]),textarea,#net b,#lcode,#invite code') || e.preventDefault());
+
 // The app of a phone (phone/ios, phone/android) lends the page a hand for what a page may not do alone. In a browser there is none.
 const droid = globalThis.karambolHand, apple = globalThis.webkit?.messageHandlers?.karambolHand;
 export const SHELL = !!(droid || apple);

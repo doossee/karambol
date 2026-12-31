@@ -12,7 +12,7 @@
 <main id="menu" class="screen">
   <header><h1 aria-label="Karambol"><span aria-hidden="true">Karamb<i></i>l</span></h1>
     <div class="row"><button id="app" type="button" hidden>Приложение</button><label for="nick">Ваше имя</label><input id="nick" maxlength="16" autocomplete="off" aria-label="Ваше имя"><button id="lang" type="button"></button></div></header>
-  <nav class="list" data-walk><button id="solo">Гонка с ботами</button><button id="create">Создать комнату</button>
+  <nav class="list" data-walk><button id="solo">Гонка с ботами</button><button id="test">Тестовая площадка</button><button id="create">Создать комнату</button>
     <form id="joinform"><label for="code">Войти в комнату</label><input id="code" maxlength="6" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="Код" autocomplete="off"><button>Войти</button></form>
     <button class="howbtn" type="button">Как играть</button><button class="keysbtn" type="button">Управление</button><button class="setbtn" type="button">Настройки</button></nav>
   <section class="friends" data-walk><div id="rooms"></div><div id="net" role="status"></div><form id="addr" hidden><input id="at" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="192.168.1.5" aria-label="Адрес компьютера"><button>Подключить</button></form></section>
@@ -35,6 +35,7 @@
   <div id="behind" aria-hidden="true"></div><div id="sight" aria-hidden="true">◆</div><div id="hp" aria-label="Прочность"></div><div id="warn"></div>
   <div id="big" role="status"></div><div id="talk" aria-live="polite"></div><div id="closing" aria-hidden="true"><i></i><i></i></div><div id="hint" hidden></div>
 </div>
+<aside id="lab" hidden></aside>
 <div id="touch"></div><div id="edges"></div>
 <div id="turn"><i></i><h2>Поверните телефон боком</h2><p>Экран не поворачивается? Выключите блокировку поворота.</p></div>
 <main id="results" class="screen" hidden><section><p id="rtrack"></p><h2 id="rtitle"></h2><div class="scroll"><table><thead><tr><th>Место</th><th>Гонщик</th><th>Машина</th><th id="rcol">Время</th><th>Лучший круг</th><th>Подбито</th></tr></thead><tbody id="rows"></tbody></table></div><div class="row"><button id="again" class="main"></button><button id="quit">В меню</button></div></section></main>

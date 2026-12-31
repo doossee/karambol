@@ -4,7 +4,7 @@ import { TRACKS, getTrack } from '../shared/tracks.js';
 import { VERSION } from '../shared/version.js';
 import { lang, say } from './lang.js';
 import { fmt } from './hud.js';
-import { $, el, store } from './dom.js';
+import { $, copy, el, store } from './dom.js';
 import { legend } from './keys.js';
 
 const url = f => new URL(`../assets/${f}?v=${VERSION}`, import.meta.url).href;
@@ -123,16 +123,7 @@ function invitation(links) {
   $('#invite').replaceChildren(...links.flatMap(([title, link, shown]) => {
     const c = el('code', link, shown ? '' : 'unseen'), b = el('button', title);
     b.onclick = async () => {
-      try {
-        await navigator.clipboard.writeText(link);
-      }
-      catch {
-        const r = document.createRange();
-        r.selectNodeContents(c);
-        getSelection().removeAllRanges();
-        getSelection().addRange(r);
-        document.execCommand('copy');
-      }
+      await copy(c);
       b.textContent = say('Скопировано');
     };
     return [c, b];
@@ -228,7 +219,7 @@ export function showLoading(id, K) {
   else
     $('#lkeys').replaceChildren(
       cross('Машина', ['gas', 'газ'], ['left', 'влево'], ['brake', 'тормоз'], ['right', 'вправо'], line('hand', 'ручник, занос')),
-      cross('Шары', ['fire', 'вперёд'], ['drop', 'выбросить'], ['back', 'назад'], ['next', 'следующий'], line('look', 'взгляд назад')));
+      cross('Шары', ['fire', 'вперёд'], ['next', 'следующий'], ['back', 'назад'], ['drop', 'выбросить'], line('look', 'взгляд назад')));
   const run = $('#lmap .run');
   return v => run.style.setProperty('--v', v);
 }

@@ -31,7 +31,7 @@ test('the wall is no brake: who never lets go of the gas is slower', () => {
 const way = (c, v, T, f) => { const l = run(c, v, T, f); let a = 0; for (let i = 1; i < l.length; i++) { const d = Math.atan2(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z), e = i > 1 ? Math.atan2(l[i - 1].x - l[i - 2].x, l[i - 1].z - l[i - 2].z) : 0; a += Math.atan2(Math.sin(d - e), Math.cos(d - e)); } return { turned: Math.abs(a) * 57.3, speed: l.at(-1).sp }; };
 test('at 200 km/h the wheel answers at once, and more so off the gas', () => {
   for (const c of CARS) { const on = way(c, 55, 1, () => ({ gas: 1, s: 1 })), off = way(c, 55, 1, () => ({ s: 1 })), soon = way(c, 55, .3, () => ({ gas: 1, s: 1 }));
-    assert.ok(soon.turned > 4, `${c.name}: ${soon.turned} in .3 s`); assert.ok(on.turned > 26, `${c.name}: ${on.turned}`); assert.ok(off.turned > on.turned * 1.16, `${c.name}: ${off.turned} off the gas, ${on.turned} on it`); assert.ok(off.speed > 36, `${c.name}: ${off.speed} m/s left`); }
+    assert.ok(soon.turned > 4, `${c.name}: ${soon.turned} in .3 s`); assert.ok(on.turned > 26, `${c.name}: ${on.turned}`); assert.ok(off.turned > on.turned * 1.07 && off.turned < on.turned * 1.3, `${c.name}: ${off.turned} off the gas, ${on.turned} on it`); assert.ok(off.speed > 36, `${c.name}: ${off.speed} m/s left`); }
 });
 test('the player may choose quicker or calmer hands', () => {
   for (const c of CARS) { const [soft, mid, sharp] = [.7, 1, 1.45].map(quick => way(c, 55, .3, () => ({ gas: 1, s: 1, quick })).turned); assert.ok(soft < mid * .9 && sharp > mid * 1.1, `${c.name}: ${soft} ${mid} ${sharp}`); }
@@ -42,7 +42,7 @@ test('the better the grip, the better the car turns at speed', () => {
 test('a slide turns more than grip, and the boost throws a sliding car where its nose points', () => {
   for (const c of CARS) for (const v of [33, 45, 55]) {
     const grip = way(c, v, 1.5, () => ({ gas: 1, s: 1 })), slide = way(c, v, 1.5, t => ({ gas: 1, s: 1, hb: t < .3 })), out = way(c, v, 1.5, (t, b) => { if (Math.abs(t - .5) < .008) b.boost = 2.4; return { gas: 1, s: 1, hb: t < .3 }; });
-    assert.ok(slide.turned > grip.turned * 1.1, `${c.name} at ${v}: ${slide.turned} in a slide, ${grip.turned} without`); assert.ok(out.turned > grip.turned * 1.35 && out.turned > slide.turned * 1.08, `${c.name} at ${v}: ${out.turned} with the boost, ${slide.turned} sliding, ${grip.turned} gripping`); assert.ok(out.speed > v * .98, `${c.name} at ${v}: ${out.speed} left`); }
+    assert.ok(slide.turned > grip.turned * 1.08 && slide.turned < grip.turned * 1.4, `${c.name} at ${v}: ${slide.turned} in a slide, ${grip.turned} without`); assert.ok(out.turned > grip.turned * 1.2 && out.turned > slide.turned * 1.01 && out.turned < grip.turned * 1.8, `${c.name} at ${v}: ${out.turned} with the boost, ${slide.turned} sliding, ${grip.turned} gripping`); assert.ok(out.speed > v * .98, `${c.name} at ${v}: ${out.speed} left`); }
 });
 test('a phone, whose gas is always down, gets round when the gas eases off by itself', () => {
   for (const n of ['strizh', 'bars', 'kaban']) { let own = 0, always = 0; for (const t of TRACKS) { own += human(id(n), t.id, 1, 1, 'phone').hits; always += human(id(n), t.id, 1, 1, false).hits; } assert.ok(own < always * .4, `${n}: ${own} hits against ${always}`); }

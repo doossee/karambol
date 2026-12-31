@@ -7,7 +7,9 @@ const SUB = 4, G = 20, WB = 2.7; // sub-steps of a tick; weight on the ground; w
 const RMIN = 5.2, PEAK = .115, LOCK = .50, WIDE = .72, ROLL = .35; // tightest circle, m; front slip of best grip; lock at walking pace; widest wheel angle; rolling loss
 const SCRAPE = 14, BITE = 1.8, DAZE = 2.4, AHEAD = .60; // wall: drag while touching, friction of a hard hit, seconds of weak engine after it; how far ahead a bot looks, s
 const RUSH = 21, FASTER = 17; // push of the boost, and how much it adds to the top speed, m/s
-const SWING = .7, WHIP = 2.1, PULL = .12; // slide: how fast the way of the car follows its nose, 1/s; the same with the boost on; side grip that the boost adds
+// What the bend gains besides plain steering on the gas. swing: how fast the way of a sliding car follows its nose, 1/s; whip: the same with the boost on;
+// pull: side grip that the boost adds; coast: how hard the car slows down off the gas. The test ground gives a car its own `feel`.
+export const FEEL = { swing: .42, whip: 1.25, pull: .06, coast: .8 };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, k) => a + (b - a) * k;
 const ramp = (v, a, b) => clamp((v - a) / (b - a), 0, 1);
@@ -64,6 +66,7 @@ export function stepCar(c, spec, inp, dt, tr) {
       c.then = 0;
     }
   }
+  const { swing: SWING, whip: WHIP, pull: PULL, coast: COAST } = spec.feel || FEEL;
   const v0 = len(c.vx, c.vz), stunned = c.stun > 0, want = stunned ? 0 : clamp(inp.s, -1, 1);
   // 1. Every input has a ramp, so nothing in the car changes within one tick.
   const quick = spec.steer * (inp.quick || 1) * lerp(6.0, 4.6, ramp(v0, 14, 58)) * (want * c.st < 0 ? 2.2 : Math.abs(want) < Math.abs(c.st) ? 1.7 : 1) * (1 + .3 * c.df) * dt;
@@ -280,7 +283,7 @@ export function stepCar(c, spec, inp, dt, tr) {
       sx -= g * cb;
       sy -= g * sb;
     }
-    const rest = fly ? 0 : ROLL + (vf > 1 && !back ? lift * (3.4 * c.rpm + 4 * lock * ramp(v, 14, 45)) : 0) + off * (2 + .055 * v) * (1.25 - spec.off) * 2 + (c.wallT > 0 ? SCRAPE : 0) + (c.halt > 0 ? 52 : 0);
+    const rest = fly ? 0 : ROLL + (vf > 1 && !back ? COAST * lift * (3.4 * c.rpm + 4 * lock * ramp(v, 14, 45)) : 0) + off * (2 + .055 * v) * (1.25 - spec.off) * 2 + (c.wallT > 0 ? SCRAPE : 0) + (c.halt > 0 ? 52 : 0);
     const fwdA = fF * Math.cos(delta) + fR + sx - drag * vf * Math.abs(vf) - dirF * Math.min(rest, Math.abs(vf) / h) - (fly ? 0 : 9.8 * slope) - (vf > topV ? (vf - topV) * 1.2 : 0);
     const sideA = sy + (fly ? 0 : 9.8 * tilt);
     c.ax += (fwdA - c.ax) * Math.min(1, h * 24);

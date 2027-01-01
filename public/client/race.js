@@ -21,6 +21,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v, wrap = a => Math.atan2(Mat
 export { fmt };
 // Seconds before the start when the camera is back in its place.
 const START_SEEN = -.9;
+// ms: without news for so long the rivals are driven here, straight on they would go through the walls.
+const ALONE = 600;
 export class Race {
   constructor(cfg, balls, myId, send, quality, sky, renderer, keys) {
     Object.assign(this, { cfg, myId, send, keys, ballK: balls.slice(), blow: 0, still: 0 });
@@ -83,8 +85,10 @@ export class Race {
   }
   near(x, z) { return clamp(1 - Math.hypot(x - this.me.b.x, z - this.me.b.z) / 150, 0, 1); }
   onSnap(m, ping) {
+    this.heard = performance.now();
     const drift = m.t + ping / 2000 - this.t;
-    this.t += Math.abs(drift) > .25 ? drift : drift * .1;
+    // Messages come unevenly: the clock follows their mean, or all the others would tremble with it.
+    this.t += Math.abs(drift) > .25 ? drift : drift * clamp(Math.abs(drift) * 2, .03, .1);
     this.ping = ping;
     this.pos = m.pos;
     if (m.late)
@@ -118,7 +122,8 @@ export class Race {
         b.vz += k.z;
         b.w += k.w;
       }
-      this.predict(c, clamp(this.t - m.t + old, 0, .25));
+      // A message may also be a little ahead of this clock.
+      this.predict(c, clamp(this.t - m.t + old, -.1, .25));
       c.age = 0;
       c.ex = ox - b.x;
       c.ey = oy - b.y;
@@ -388,8 +393,8 @@ export class Race {
     }
     for (const c of this.cars.values())
       if (!c.me && !c.dead && this.t > 0) {
-        // After the end no more news comes: the rivals drive on by themselves.
-        if (this.over)
+        // After the end no more news comes, and for a moment none while the race passes to another player: the rivals drive on by themselves.
+        if (this.over || performance.now() - this.heard > ALONE)
           for (let left = dt; left > 1e-4; left -= DT)
             stepCar(c.b, c.spec, botDrive(c.b, c.spec, tr, clamp(c.b.d, -tr.half, tr.half), .8), Math.min(left, DT), tr);
         else
@@ -436,7 +441,7 @@ export class Race {
         this.sendAcc = 0;
         if (!me.dead && this.t > 0) {
           const b = me.b, r = v => Math.round(v * 1000) / 1000;
-          this.send({ k: 'st', n: ++this.told, t: r(this.t), s: [b.x, b.y, b.z, b.h, b.vx, b.vy, b.vz, b.w + b.spin, b.charge, b.slide, b.boost, b.st, Math.max(b.brk, b.hbk)].map(r), ...(this.rams.length ? { ram: this.rams.map(q => q.map(r)) } : {}) });
+          this.send({ k: 'st', n: ++this.told, t: r(this.t - this.acc), s: [b.x, b.y, b.z, b.h, b.vx, b.vy, b.vz, b.w + b.spin, b.charge, b.slide, b.boost, b.st, Math.max(b.brk, b.hbk)].map(r), ...(this.rams.length ? { ram: this.rams.map(q => q.map(r)) } : {}) });
         }
         this.rams = [];
       }

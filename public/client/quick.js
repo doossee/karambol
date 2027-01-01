@@ -18,11 +18,12 @@ const MISSES = 3, TRIES = 5, KNOWN = 50, ROOM = 8000;
 
 // act: { go(code), host(wait), room() }. go: the way to this room, its end is told with inside() or missed(); host: make a room that starts in so many
 // seconds; room(): { code, n, left } of the own one while it waits for players, otherwise nothing. shun: codes of rooms that have cheated.
-export function matcher(act, wait = 20, place = table, shun = new Set()) {
+// standing: the own room is there already, see heir.js.
+export function matcher(act, wait = 20, place = table, shun = new Set(), standing = false) {
   const rooms = new Map(), missed = new Set(), now = () => performance.now(), patience = LISTEN + Math.random() * 2000;
-  let born = now(), stood = false, tries = 0;
-  let state = 'look', since = born, opened = 0, asked = -Infinity, told = -Infinity, wanted = false, answered = false, target = '', over = false;
-  const t = place(`QUICK MATCH ${PROTOCOL}`, m => {
+  let born = now(), stood = standing && 'away', tries = 0;
+  let state = standing ? 'host' : 'look', since = born, opened = 0, asked = -Infinity, told = -Infinity, wanted = false, answered = false, target = '', over = false;
+  const t = place(`QUICK MATCH ${PROTOCOL}.2`, m => {
     if (m.k === 'seek')
       wanted = true;
     if (m.k !== 'room' || !isCode(m.code) || !Number.isInteger(m.n) || m.n < 1 || !Number.isFinite(m.left))
@@ -138,7 +139,7 @@ export function fair(m, { me = null, hide = false } = {}) {
   const who = p => ({ id: p.id, name: name(p), car: p.car, paint: PAINTS.includes(p.paint) ? p.paint : PAINTS[0] });
   const { k } = m;
   if (k === 'room')
-    return m.set?.quick === true && known(m.next) && all(m.members) && m.members.length && STATES.includes(m.state) && Number.isFinite(m.left) ? { k, code: isCode(m.code) ? m.code : '', host: num(m.host), state: m.state,
+    return m.set?.quick === true && known(m.next) && all(m.members) && m.members.length && STATES.includes(m.state) && Number.isFinite(m.left) ? { k, code: isCode(m.code) ? m.code : '', host: num(m.host), keep: Number.isInteger(m.keep) ? m.keep : undefined, heir: Number.isInteger(m.heir) ? m.heir : null, state: m.state,
       set: { quick: true, track: 'random', laps: 2, mode: 'race', level: 'normal', bots: Math.max(0, Math.min(MAX, num(m.set.bots))), open: false }, next: m.next, left: Math.max(0, Math.min(60, m.left)),
       members: m.members.map(p => ({ ...who(p), ready: p.ready === true, wins: num(p.wins), ping: num(p.ping) })) } : null;
   if (k === 'start')

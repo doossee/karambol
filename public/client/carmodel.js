@@ -482,8 +482,9 @@ export function poseCar(G, dt, { v, delta, brake, lock, spin = 0, buzz = 0, pose
   // At walking speed smoking tyres already turn at some fifteen metres a second.
   const speeds = [v, lock ? 0 : v * (1 + spin) + spin * 22];
   u.t += dt;
-  u.front += speeds[0] / r * dt;
-  u.rear += speeds[1] / r * dt;
+  // The graphics card cannot turn a wheel by a huge angle: it would vanish.
+  u.front = (u.front + speeds[0] / r * dt) % (2 * Math.PI);
+  u.rear = (u.rear + speeds[1] / r * dt) % (2 * Math.PI);
   const reach = (from, to) => from + clamp(to - from, -dt * FULL * 4, dt * FULL * 2);
   u.stop = reach(u.stop, brake ? 1 : 0);
   u.back = reach(u.back, v < -.6 ? 1 : 0);

@@ -11,6 +11,10 @@ const SEEN = 3, FASTEST = 110;
 export const closing = first => first + Math.max(40, first * .3);
 const r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const far = (v, m) => Math.abs(v) > m;
+// For revive(): a number of a will, within its bounds, or `or` when it is none. LONGEST: s, after so long a pause nobody waits any more. SHOT: kinds
+// of balls on the way, and their strength.
+const num = (v, a, b, or = Math.max(a, Math.min(b, 0))) => Number.isFinite(v) ? clamp(v, a, b) : or, whole = (...q) => Math.round(num(...q)), last = v => Number.isFinite(v) ? r3(v) : null;
+const LONGEST = 20, SHOT = { bitok: 2, duplet: 1, luza: 2 };
 // The return to the track is for a car that stands or faces the wrong way: anywhere else it would be a free boost and a dodge.
 export const lost = (b, tr) => Math.hypot(b.vx, b.vz) < 8 || Math.sin(b.h) * tr.TX[b.i] + Math.cos(b.h) * tr.TZ[b.i] < 0;
 // Authoritative race: bots, balls, damage, laps. Human cars are driven by their own client
@@ -59,12 +63,14 @@ export class World {
     // What no car can do comes from a broken page.
     if (far(s[1] - this.tr.Y[b.i], 40) || far(s[3], 1e4) || Math.hypot(s[4], s[6]) > FASTEST || far(s[5], 80) || far(s[7], 20) || c.path + step > 90 * this.t + 60)
       return;
-    // A page that has not yet seen its respawn keeps sending the old place.
-    if (c.safe > 0 && step > 25)
+    // A page that has not yet seen its respawn keeps sending the old place. One that was not heard for a while has driven on all the same.
+    if (c.away ? step > FASTEST * (this.t - c.heard) + 30 : c.safe > 0 && step > 25)
       return;
-    const L = locate(this.tr, s[0], s[2], b.i, 30);
+    const L = locate(this.tr, s[0], s[2], c.away ? null : b.i, 30);
     if (far(L.d, this.tr.wall + 3))
       return;
+    if (c.away)
+      this.back(c, L.i);
     c.path += step;
     [b.x, b.y, b.z, b.h, b.vx, b.vy, b.vz, b.w] = s;
     b.charge = clamp(s[8], 0, Math.min(100, b.charge + 45 * (this.t - c.heard) + 2));
@@ -73,9 +79,19 @@ export class World {
     b.st = clamp(s[11] || 0, -1, 1);
     b.brk = clamp(s[12] || 0, 0, 1);
     c.heard = this.t;
-    c.at = clamp(Number.isFinite(t) ? t : this.t, this.t - .3, this.t);
+    c.at = clamp(Number.isFinite(t) ? t : this.t, this.t - .3, this.t + .1);
     b.y = clamp(b.y, L.y - 2, L.y + 8);
     this.moveTo(c, L);
+  }
+  // The car drove on while nobody heard of it: the line that it has crossed in between counts.
+  back(c, to) {
+    const { N } = this.tr, from = c.last < 0 ? c.b.i : c.last, on = (to - from + N) % N;
+    c.away = false;
+    if (on < N / 2 && from + on >= N)
+      this.crossed(c, N - 1, 0, N, Math.max(0, this.t - (this.t - c.heard) * (1 - (N - from) / on)));
+    else if (on >= N / 2 && from < N - on)
+      this.crossed(c, 0, N - 1, N);
+    c.last = to;
   }
   moveTo(c, L) {
     const from = c.last < 0 ? c.b.i : c.last, N = this.tr.N;
@@ -85,7 +101,8 @@ export class World {
     c.b.ground = L.y;
     this.crossed(c, from, L.i, N);
   }
-  crossed(c, from, to, N) {
+  // at: when it was, if not now.
+  crossed(c, from, to, N, at = this.t) {
     c.last = to;
     if (from > N * 0.75 && to < N * 0.25) {
       c.lap++;
@@ -93,17 +110,17 @@ export class World {
       const first = c.lap > c.top;
       c.top = Math.max(c.top, c.lap);
       if (first && c.lap > 0 && !c.done) {
-        const lt = this.t - c.lapAt;
+        const lt = at - c.lapAt;
         if (!c.best || lt < c.best)
           c.best = lt;
         this.emit({ k: 'lap', id: c.id, lap: c.lap, time: r2(lt) });
       }
       if (first)
-        c.lapAt = this.t;
+        c.lapAt = at;
       if (this.mode === 'race' && c.lap >= this.laps && !c.done) {
-        c.done = this.t + 1e-6 * this.cars.filter(x => x.done).length; // two in one step keep their order
-        this.firstDone = Math.min(this.firstDone, this.t);
-        this.emit({ k: 'done', id: c.id, time: r2(this.t), pos: this.cars.filter(x => x.done).length });
+        c.done = at + 1e-6 * this.cars.filter(x => x.done).length; // two in one step keep their order
+        this.firstDone = Math.min(this.firstDone, at);
+        this.emit({ k: 'done', id: c.id, time: r2(at), pos: this.cars.filter(x => x.done && x.done <= c.done).length });
       }
     }
     else if (from < N * 0.25 && to > N * 0.75)
@@ -150,7 +167,12 @@ export class World {
     c.hp = c.spec.hp;
     c.safe = 2.5;
     c.dead = 0;
-    this.emit({ k: 'spawn', id: c.id, p: [p.x, p.y, p.z, p.h, c.b.vx, c.b.vz, i].map(r2) });
+    // Its page hears of the new place only now.
+    c.away = false;
+    c.heard = this.t;
+    c.last = i;
+    c.born = { k: 'spawn', id: c.id, p: [p.x, p.y, p.z, p.h, c.b.vx, c.b.vz, i].map(r2) };
+    this.emit(c.born);
   }
   reset(id) {
     const c = this.car(id), since = this.t - (c?.back ?? -99);
@@ -302,6 +324,7 @@ export class World {
       if (c.heard && !c.bot && !c.done && this.t - c.heard > 1) {
         c.b.vx = c.b.vz = c.b.w = 0;
         c.safe = Math.max(c.safe, .3);
+        c.away = true;
       }
       if (c.dead) {
         c.dead -= dt;
@@ -383,8 +406,89 @@ export class World {
   // Shot rows: number kind x y z vx vz target owner.
   snapshot() {
     const pos = this.ranking().map(c => c.id);
+    // The clock of a player may run a little ahead of this one: then the car is told where it was at the time of the picture.
+    // Around the line it stays where it is: a place before the line with the lap after it would count one crossing twice.
+    const ahead = c => c.bot || c.b.i < 5 || c.b.i > this.tr.N - 6 ? 0 : Math.max(0, c.at - this.t);
     return { k: 'snap', t: Math.round(this.t * 1000) / 1000, pos,
-      cars: this.cars.map(c => [c.id, r2(c.b.x), r2(c.b.y), r2(c.b.z), Math.round(c.b.h * 1000) / 1000, r2(c.b.vx), r2(c.b.vy), r2(c.b.vz), r2(c.b.w + c.b.spin), Math.round(c.hp), r2(c.shield), r2(c.dead), r2(c.safe), r2(c.b.slide), c.lap, r2(c.b.boost), c.items, Math.round(c.b.charge), c.done ? 1 : 0, c.score, r2(c.b.st), r2(Math.max(c.b.brk, c.b.hbk || 0)), c.bot ? 0 : r3(Math.max(0, this.t - c.at))]),
+      cars: this.cars.map(c => [c.id, r2(c.b.x - c.b.vx * ahead(c)), r2(c.b.y - c.b.vy * ahead(c)), r2(c.b.z - c.b.vz * ahead(c)), Math.round(c.b.h * 1000) / 1000, r2(c.b.vx), r2(c.b.vy), r2(c.b.vz), r2(c.b.w + c.b.spin), Math.round(c.hp), r2(c.shield), r2(c.dead), r2(c.safe), r2(c.b.slide), c.lap, r2(c.b.boost), c.items, Math.round(c.b.charge), c.done ? 1 : 0, c.score, r2(c.b.st), r2(Math.max(c.b.brk, c.b.hbk || 0)), c.bot ? 0 : r3(Math.max(0, this.t - c.at))]),
       shots: this.shots.map(s => [s.n, s.kind, r2(s.x), r2(s.y), r2(s.z), r2(s.vx), r2(s.vz), s.target ?? 0, s.by]) };
   }
+  // Everything that another computer needs to go on with this race, see revive().
+  will() {
+    return { snap: this.snapshot(), first: last(this.firstDone), last: last(this.lastDone), balls: this.balls.map(q => [q.k, r2(q.t)]), next: this.nextShot,
+      cars: this.cars.map(c => [c.id, c.bot ? 1 : 0, c.slot, c.last, c.top, c.done, r2(c.best), r2(c.lapAt), c.wrecks, Math.round(c.path), r3(c.skill), r2(c.b.halt), r2(c.b.then), r2(c.b.slow), r2(c.b.stun)]),
+      shots: this.shots.map(s => [s.n, s.dir, r2(s.v ?? 0), r2(s.life), s.bounce ?? 0, r2(s.arm), s.f, r2(s.fly ?? 0), s.T ?? 0]) };
+  }
+  // The race of another computer goes on here. cfg: as for a new one; will: its last will(); snap: the last picture of it, often a newer one; gap: s,
+  // how long ago that was. The bots drive that way at once, the people have driven it themselves. Nothing in it is believed: it may come from a stranger.
+  static revive(cfg, will, snap, gap = 0) {
+    const w = new World(cfg), { tr } = w, rows = [will.snap, snap].filter(s => s && Array.isArray(s.cars) && Number.isFinite(s.t)).sort((a, b) => b.t - a.t)[0];
+    if (!rows)
+      throw new Error('no picture of the race');
+    const time = v => Number.isFinite(v) ? v : Infinity, list = v => Array.isArray(v) ? v.filter(Array.isArray) : [];
+    w.t = num(rows.t, -4, 1e5);
+    w.firstDone = time(will.first);
+    w.lastDone = time(will.last);
+    w.nextShot = num(will.next, 1, 1e6) + 1000;
+    list(will.balls).slice(0, w.balls.length).forEach(([k, t], j) => w.balls[j] = { k: whole(k, 0, ITEMS.length - 1), t: num(t, 0, 60) });
+    const top = tr.wall + 3, grid = new Set();
+    for (const c of w.cars) {
+      const r = list(rows.cars).find(r => r[0] === c.id), q = list(will.cars).find(q => q[0] === c.id) ?? [];
+      c.slot = whole(q[2], 0, w.cars.length - 1);
+      while (grid.has(c.slot))
+        c.slot = (c.slot + 1) % w.cars.length;
+      grid.add(c.slot);
+      if (!r)
+        continue;
+      const x = num(r[1], -1e5, 1e5), z = num(r[3], -1e5, 1e5), L = locate(tr, x, z), on = !far(L.d, top);
+      c.b = newBody(on ? { x, y: clamp(num(r[2], -1e4, 1e4), L.y, L.y + 8), z, h: num(r[4], -1e4, 1e4), i: L.i } : { ...spot(tr, L.i, 0), i: L.i });
+      if (on)
+        Object.assign(c.b, { vx: num(r[5], -FASTEST, FASTEST), vz: num(r[7], -FASTEST, FASTEST), w: num(r[8], -20, 20), d: L.d, f: L.f, ground: L.y });
+      Object.assign(c.b, { slide: num(r[13], -1, 1), boost: num(r[15], 0, 10), charge: num(r[17], 0, 100), halt: num(q[11], 0, 1), then: num(q[12], 0, 5), slow: num(q[13], 0, 5), stun: num(q[14], 0, 5) });
+      Object.assign(c, { hp: num(r[9], 0, c.spec.hp), shield: num(r[10], 0, 20), dead: num(r[11], 0, 3), safe: num(r[12], 0, 3), lap: whole(r[14], -5, 99), score: whole(r[19], 0, 1e6),
+        items: (Array.isArray(r[16]) ? r[16] : []).filter(v => Number.isInteger(v) && v >= 0 && v < 32).slice(0, 3), last: whole(q[3], -1, tr.N - 1, L.i), best: num(q[6], 0, 1e4), lapAt: num(q[7], 0, 1e5), wrecks: whole(q[8], 0, 999),
+        path: num(q[9], 0, 1e7), skill: num(q[10], .97, 1.02, 1) });
+      c.top = whole(q[4], -1, 99, c.lap);
+      // The will may be older than the picture: the line may have been crossed in between.
+      if (c.top < c.lap) {
+        c.top = c.lap;
+        c.lapAt = w.t;
+      }
+      c.last = L.i;
+      c.done = r[18] ? num(q[5], 0, 1e5) || w.t : 0;
+      if (c.done)
+        w.firstDone = Math.min(w.firstDone, c.done);
+    }
+    const known = new Map(list(will.shots).map(q => [q[0], q]));
+    for (const [n, kind, x, y, z, vx, vz, target, by] of list(rows.shots).slice(0, 60)) {
+      if (!Object.hasOwn(SHOT, kind) || ![n, x, y, z, vx, vz].every(Number.isFinite) || !w.car(by))
+        continue;
+      const q = known.get(n) ?? [], v = Math.hypot(vx, vz), pocket = kind === 'luza';
+      w.shots.push({ n, kind, by, x, y, z, vx, vz, target: w.car(target) ? target : null, i: locate(tr, x, z).i, dir: q[1] === -1 ? -1 : 1, v: num(q[2], 0, 200) || v, life: num(q[3], 0, 60, pocket ? 60 : 2), bounce: whole(q[4], 0, 4),
+        arm: num(q[5], -60, 9), f: whole(q[6], 1, 2, SHOT[kind]), fly: num(q[7], 0, .85, pocket && v > 1 ? .4 : 0), T: .85 });
+    }
+    const pause = num(gap, 0, LONGEST);
+    w.skip(pause);
+    for (const c of w.cars)
+      if (!c.bot && w.t > 0) {
+        c.heard = Math.max(DT, w.t - pause);
+        c.away = true;
+      }
+    return w;
+  }
+  // The time in which nobody led the race: the bots and the clock go on, and nothing happens to the people.
+  skip(gap) {
+    const people = this.cars.filter(c => !c.bot && !c.dead), safe = people.map(c => c.safe), from = this.t;
+    for (const c of people)
+      c.heard = 0;
+    for (let n = Math.round(gap / DT); n > 0 && !this.over; n--) {
+      for (const c of people)
+        c.safe = 9;
+      this.tick(DT);
+    }
+    people.forEach((c, i) => c.safe = Math.max(0, safe[i] - (this.t - from)));
+    this.events = this.events.filter(e => ['go', 'lap', 'done', 'over'].includes(e.k)); // a player hears of the own return when they take their seat
+  }
+  // The balls on the road, for a page that may have missed some news of them.
+  lying() { return this.balls.map((q, j) => ({ k: 'ball', j, i: q.t > 0 ? -1 : q.k })); }
 }

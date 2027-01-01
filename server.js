@@ -73,7 +73,7 @@ async function keepMoment(q, r) {
     await fs.promises.writeFile(f, JSON.stringify(m)); r.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ file: f }));
   } catch { r.writeHead(400).end(); }
 }
-const hub = new Hub(), wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096, verifyClient: i => sameSite(i) || friendly(i.req) });
+const hub = new Hub(), wss = new WebSocketServer({ server, path: '/ws', maxPayload: 16384, verifyClient: i => sameSite(i) || friendly(i.req) });
 wss.on('error', () => {}); // the server's own handler below deals with it
 // Tunnel guests also arrive from 127.0.0.1: the owner is told apart by the address they opened.
 const isOwner = req => /^(::1|127\.|::ffff:127\.)/.test(req.socket.remoteAddress || '') && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host || '') && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for'];

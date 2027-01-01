@@ -2,11 +2,13 @@
 // the game inside and looks for a computer with the game in the same Wi-Fi.
 import { PROTOCOL, VERSION } from '../shared/version.js';
 import { store } from './dom.js';
-import { ask, SHELL } from './phone.js';
+import { ask, PHONE, SHELL } from './phone.js';
 
 export const APP = SHELL;
 // No program has sent this page.
 export const ALONE = APP || document.documentElement.dataset.alone != null;
+// Safari compiles the scripts only of a page with a safe address: from a computer of the network the game takes it twice the work.
+export const SLOW = PHONE && !APP && globalThis.isSecureContext === false && 'GestureEvent' in globalThis;
 const PORT = 7777;
 let base = APP ? store.get('base', '') : location.href.split('#')[0];
 export const site = () => new URL(base).origin;

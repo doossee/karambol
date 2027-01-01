@@ -14,7 +14,11 @@ const draw = () => {
 };
 
 export class Hub {
-  constructor() { this.rooms = new Map(); }
+  // own: a page keeps these rooms itself, and may take over the one of another computer.
+  constructor(own = false) {
+    this.rooms = new Map();
+    this.own = own;
+  }
   get busy() { return [...this.rooms.values()].some(r => r.members.size); }
   list() {
     return { k: 'rooms', rooms: [...this.rooms.values()].filter(r => r.set.open && r.members.size)
@@ -54,10 +58,30 @@ export class Hub {
         if (r.members.size - (r === room) >= MAX)
           return err('В комнате уже 12 игроков.');
         room?.leave(id);
-        id = r.join(send, m);
+        id = r.join(send, m, owner);
         if (m.k === 'create')
           made.push(r.code);
         rooms.set(r.code, room = r);
+        return;
+      }
+      if (this.own && owner && m.k === 'revive') {
+        try {
+          room = Room.revive(m.will, m.me, m.snap, m.gap);
+        }
+        catch (e) {
+          console.warn('revive', e.message);
+          return err('Комната закрылась.');
+        }
+        rooms.set(room.code, room);
+        id = m.me;
+        return room.seat(id, send, true);
+      }
+      if (this.own && m.k === 'seat') {
+        const r = rooms.get(m.code);
+        if (r?.seat(m.id, send, false)) {
+          room = r;
+          id = m.id;
+        }
         return;
       }
       if (m.k === 'leave') {

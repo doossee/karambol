@@ -1,5 +1,6 @@
 // Sound of the game. Every sound is calculated here from scratch (sound/*.js): there are no recordings. This file is the only one the rest of the game knows.
 // Nothing is heard before the first key or click, because browsers forbid it; without Web Audio the game stays silent and runs as usual.
+import { SHELL } from './phone.js';
 import { Desk } from './sound/desk.js';
 import { Around, Ears } from './sound/around.js';
 import { Arms } from './sound/arms.js';
@@ -139,6 +140,9 @@ export function unlock() {
       rest();
     return;
   }
+  // The app of an iPhone is a game that was opened to be heard: its sound does not obey the silent switch, only the settings of the game.
+  if (SHELL && navigator.audioSession)
+    navigator.audioSession.type = 'playback';
   try {
     desk = new Desk();
   }

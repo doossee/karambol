@@ -49,6 +49,11 @@ const EN = {
   'Комната {0} не отвечает.': 'Room {0} does not answer.', 'Хозяин закрыл комнату.': 'The host has closed the room.',
   'У хозяина комнаты игра новее: обновите свою.': 'The host has a newer version of the game: update yours.',
   'У хозяина комнаты старая версия игры: её нужно обновить.': 'The host has an old version of the game: it has to be updated.',
+  'На iPhone откройте сайт, там игра идёт быстрее: ': 'On an iPhone open the site, the game runs faster there: ',
+  'По этому адресу Safari не ускоряет игру, и она идёт рывками. На сайте она та же, и код комнаты тот же.': 'At this address Safari does not speed the game up, so it stutters. The game on the site is the same, and so is the code of the room.',
+  'На iPhone играйте с сайта': 'On an iPhone play from the site',
+  'Открыть на сайте': 'Open on the site',
+  'Остаться здесь': 'Stay here',
   'Создайте комнату и отправьте друзьям код. В вашей сети игра открывается и в браузере: ': 'Create a room and send your friends the code. On your network the game also opens in a browser: ',
   'Чтобы играть с друзьями, создайте комнату и отправьте им код. Сеть у каждого может быть своя.': 'To play with friends, create a room and send them the code. Everybody may be on a network of their own.',
   'Гонка с ботами идёт без сети. Играть с друзьями этот браузер не умеет: обновите его.': 'Bot races need no network. This browser cannot play with friends: update it.',
@@ -67,6 +72,8 @@ const EN = {
   'Привет!': 'Hi!', 'Все готовы?': 'Is everybody ready?', 'Подождите минуту': 'Give me a minute', 'Отличная гонка!': 'Great race!', 'Ещё раз?': 'One more?', 'Давайте другую трассу': 'Let’s try another track', 'Мне пора, пока!': 'I have to go, bye!',
   'Я в приложении и вижу только готовые фразы': 'I am in the app and see ready phrases only', 'Сказать…': 'Say…', '… (приложение показывает только готовые фразы)': '… (the app shows ready phrases only)',
   'Связь прервалась, ждём…': 'Connection interrupted, waiting…', 'Связь снова есть': 'The connection is back',
+  'Комната закрылась.': 'The room has closed.', 'Гонка продолжается у вас': 'The race goes on at your device', 'Гонка продолжается у игрока {0}': 'The race goes on at {0}\'s device',
+  'Комната с этим кодом осталась у прежнего хозяина. Чтобы позвать друзей, создайте новую.': 'The room with this code is still at its former host. Create a new one to invite friends.',
 };
 
 const read = () => {

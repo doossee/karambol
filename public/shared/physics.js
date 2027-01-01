@@ -338,7 +338,8 @@ export function stepCar(c, spec, inp, dt, tr) {
       c.vz = c.vz * k - vx * s;
     }
   }
-  c.spinR = spun;
+  // In the air nothing holds the wheels, and the share would grow without an end.
+  c.spinR = Math.min(3, spun);
   c.spin *= Math.exp(-2.2 * dt);
   for (let j = 0; j < 4; j++)
     c.gw[j] = c.ge[j];

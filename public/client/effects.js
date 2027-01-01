@@ -179,7 +179,7 @@ export class Effects {
   // One race event (see world.js, weapons.js), after the race has handled it. c: the car it names, if any. mine: it is the player's.
   on(e, c, mine) {
     const { arms, blasts, cards, light, picks, race, shields, sparks, waves } = this, by = race.cars.get(e.by);
-    if (e.k === 'ball' && e.i < 0)
+    if (e.k === 'ball' && e.i < 0 && c)
       picks.taken(e.j, e.got, c);
     if (e.k === 'use')
       arms.use(e, c);

@@ -11,8 +11,8 @@ test('a browser that sees at once that there is no way does not try for ever', a
 });
 test('a silent line is repaired, for a while', async () => {
   const g = guest(), pc = made.at(-1); await run(500); pc.open(); await run(5500); assert.deepEqual(g.log, ['open', 'quiet']); assert.equal(g.offers, 2); pc.lanes[1].onmessage({ data: '\u0002' }); assert.equal(g.log.at(-1), 'open');
-  const at = now; await run(20000); assert.match(g.log.at(-1), /^lost /); assert.ok(g.log.at(-1).slice(5) - at < 16000);
+  const at = now; await run(20000); assert.match(g.log.at(-1), /^mute /); assert.ok(g.log.at(-1).slice(5) - at < 16000);
 });
 test('a page that has slept waits for the other side, but not after a sleep in which that one has given up', async () => {
-  for (const [ms, is] of [[9000, /^quiet$/], [16000, /^lost /]]) { const g = guest(); await run(500); made.at(-1).open(); await run(500); now += ms; await run(1000); assert.match(g.log.at(-1), is); g.line.close(); }
+  for (const [ms, is] of [[9000, /^quiet$/], [16000, /^mute /]]) { const g = guest(); await run(500); made.at(-1).open(); await run(500); now += ms; await run(1000); assert.match(g.log.at(-1), is); g.line.close(); }
 });

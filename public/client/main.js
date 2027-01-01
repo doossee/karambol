@@ -199,6 +199,12 @@ function on(m) {
     $('#chat').textContent = '';
   }
   if (m.k === 'room') {
+    const passed = race && !local && room?.keep && m.keep && m.keep !== room.keep;
+    if (passed)
+      race.feed(m.keep === myId ? say('Гонка продолжается у вас') : say('Гонка продолжается у игрока {0}', m.members.find(q => q.id === m.keep)?.name ?? ''));
+    // The word that the track is loaded may have gone to the computer that is no more.
+    if (passed)
+      send({ k: 'loaded' });
     room = m;
     startsAt = performance.now() + m.left * 1000;
     for (const b of $('#paints').children)
@@ -895,4 +901,4 @@ function rate(dt) {
 // A mouse may start the sound when it is pressed, a finger only when it is lifted; after a call the phone wants to be asked again.
 for (const t of ['pointerdown', 'pointerup', 'touchend', 'click'])
   addEventListener(t, audio.unlock);
-window.karambol = { get race() { return race; }, get local() { return local; }, get ping() { return net.ping; }, get screen() { return screen; }, renderer, cine, pace };
+window.karambol = { get race() { return race; }, get local() { return local; }, get ping() { return net.ping; }, get room() { return room; }, get heirs() { return net.heirs; }, cut: () => net.cut(), get screen() { return screen; }, renderer, cine, pace };

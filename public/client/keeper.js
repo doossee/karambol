@@ -4,7 +4,7 @@ import { Hub } from '../shared/hub.js';
 import { frame } from '../shared/wire.js';
 
 export function keeper(post) {
-  const hub = new Hub(), lines = new Map();
+  const hub = new Hub(true), lines = new Map();
   let last = performance.now();
   const tick = () => {
     const now = performance.now();

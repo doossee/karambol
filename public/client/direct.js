@@ -8,7 +8,8 @@ const BEAT = 500, QUIET = 2500, AGAIN = 5000, DEAD = 15000, OPEN = 15000, GATHER
 const FULL = 1000, STUCK = 1e6;
 const PING = '\u0001', PONG = '\u0002';
 
-// on: { signal(s), open(), message(data), state('quiet' | 'open'), close('silent' | 'lost' | 'bye') }. A line that never opened ends as 'silent'.
+// on: { signal(s), open(), message(data), state('quiet' | 'open'), close('silent' | 'lost' | 'mute') }. A line that never opened ends as 'silent',
+// one on which nothing was heard any more as 'mute': the other side may be there all the same.
 export function direct(guest, on, iceServers = STUN) {
   const pc = new RTCPeerConnection({ iceServers, bundlePolicy: 'max-bundle' });
   // Both sides know the lanes beforehand: nobody has to wait for the other one's.
@@ -124,7 +125,7 @@ export function direct(guest, on, iceServers = STUN) {
     if (state === 'open')
       on.state?.(state = 'quiet');
     if (now - heard > DEAD)
-      close('lost');
+      close('mute');
     else if (guest && now - asked > AGAIN)
       offer(true);
   }, BEAT);
@@ -134,6 +135,7 @@ export function direct(guest, on, iceServers = STUN) {
   return {
     receive, close,
     get open() { return state === 'open' || state === 'quiet'; },
+    get quiet() { return state === 'quiet'; },
     safe(data) { safe.bufferedAmount > STUCK ? close('lost') : send(safe, data); },
     fast(data) { fast.bufferedAmount > FULL || send(fast, data); },
   };

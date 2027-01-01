@@ -67,6 +67,8 @@ const EN = {
   'Привет!': 'Hi!', 'Все готовы?': 'Is everybody ready?', 'Подождите минуту': 'Give me a minute', 'Отличная гонка!': 'Great race!', 'Ещё раз?': 'One more?', 'Давайте другую трассу': 'Let’s try another track', 'Мне пора, пока!': 'I have to go, bye!',
   'Я в приложении и вижу только готовые фразы': 'I am in the app and see ready phrases only', 'Сказать…': 'Say…', '… (приложение показывает только готовые фразы)': '… (the app shows ready phrases only)',
   'Связь прервалась, ждём…': 'Connection interrupted, waiting…', 'Связь снова есть': 'The connection is back',
+  'Комната закрылась.': 'The room has closed.', 'Гонка продолжается у вас': 'The race goes on at your device', 'Гонка продолжается у игрока {0}': 'The race goes on at {0}\'s device',
+  'Комната с этим кодом осталась у прежнего хозяина. Чтобы позвать друзей, создайте новую.': 'The room with this code is still at its former host. Create a new one to invite friends.',
 };
 
 const read = () => {

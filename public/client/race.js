@@ -588,7 +588,7 @@ export class Race {
   }
   camera(dt, inp) {
     const me = this.me, b = me.b, g = me.g.position, C = this.view ||= {};
-    Object.assign(C, { x: g.x, y: g.y, z: g.z, h: me.vh, vx: me.dead ? 0 : b.vx, vz: me.dead ? 0 : b.vz, ax: b.ax, ay: b.ay, slope: me.pose.P, air: b.air, land: this.land || 0, buzz: b.buzz + Math.min(1, (this.thump || 0) * .12), boost: b.boost > 0, room: (x, z) => this.room(x, z) });
+    Object.assign(C, { x: g.x, y: g.y, z: g.z, tall: me.g.userData.tall, h: me.vh, vx: me.dead ? 0 : b.vx, vz: me.dead ? 0 : b.vz, ax: b.ax, ay: b.ay, slope: me.pose.P, air: b.air, land: this.land || 0, buzz: b.buzz + Math.min(1, (this.thump || 0) * .12), boost: b.boost > 0, room: (x, z) => this.room(x, z) });
     this.land = this.thump = 0;
     const [orbit, show] = this.staging();
     this.staged = show > .02;

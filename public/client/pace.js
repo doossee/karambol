@@ -12,7 +12,8 @@ export class Pace {
   // screen: pixels of the screen per point; phone: a phone or a tablet, whose points are small.
   constructor(screen, phone = false) {
     this.high = Math.min(2, screen);
-    this.low = phone || screen < 1.5 ? .8 : 1;
+    // Below one pixel per point the picture of a phone is mud.
+    this.low = phone ? Math.min(1, screen) : screen < 1.5 ? .8 : 1;
     // What the last race has found on each track.
     this.known = new Map();
     this.start(1.4);

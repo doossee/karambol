@@ -66,7 +66,8 @@ class Balls {
     this.kick = null;
     this.s = SPOT.map(() => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: glyphs() }, k: { value: -1 }, col: { value: new THREE.Color() }, on: { value: 0 }, pop: { value: 0 }, left: { value: 0 }, nerve: { value: 0 }, time: { value: 0 }, fade: { value: 1 } },
-        vertexShader: 'varying vec2 v;void main(){v=(uv-.5)*1.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        // They hang so low that the road would cut them: in depth they stand 1.6 m nearer to the eye, still behind the car when one looks back.
+        vertexShader: 'varying vec2 v;void main(){v=(uv-.5)*1.5;vec4 p=modelViewMatrix*vec4(position,1.),n=vec4(p.xyz*max(1.-1.6/length(p.xyz),min(1.,.5/max(-p.z,.001))),1.);gl_Position=projectionMatrix*p;n=projectionMatrix*n;gl_Position.z=n.z/n.w*gl_Position.w;}',
         fragmentShader: `varying vec2 v;uniform sampler2D map;uniform float k,on,pop,left,nerve,time,fade;uniform vec3 col;const float PI=3.14159265;
       float disc(vec2 p,float r,float e){return 1.-smoothstep(r-e,r+e,length(p));}
       void main(){float l=length(v),e=max(fwidth(l),.002);

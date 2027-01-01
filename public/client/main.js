@@ -23,6 +23,7 @@ import { Lab } from './lab.js';
 import { online } from './online.js';
 import { phrase, phrases, words } from './phrases.js';
 import { asked, web } from './web.js';
+import { SLOW } from './where.js';
 import { Cine } from './cine.js';
 import { Pace } from './pace.js';
 import { thrifty } from './thrift.js';
@@ -286,7 +287,7 @@ async function begin(m) {
     warm?.(false);
     r.screen.before(0);
     r.world.pack.all = false;
-    pace.start(r.world.look.sharp || 1.4, m.cfg.track);
+    pace.start(PHONE ? 1.6 : r.world.look.sharp || 1.4, m.cfg.track);
     race = r;
     race.suit(S);
     if (local && m.cfg.mode === 'test')
@@ -312,13 +313,17 @@ async function begin(m) {
   cine.cut();
   race.onEvents(missed);
   missed = null;
+  $('#swift').close();
   show('hud');
   send({ k: 'loaded' });
   if (local)
     localRun = true;
+  if (covered)
+    pause();
 }
 
-let localRun = false;
+// covered: something of the phone lay on the game while the track was loading, and no finger has touched it since.
+let localRun = false, covered = false;
 function leaveRace() {
   localRun = false;
   loadId++;
@@ -762,6 +767,7 @@ if (PHONE) {
     if (!gone)
       return;
     glass.clear();
+    covered = screen === 'load';
     if (race && screen === 'hud' && !busy())
       pause();
   };
@@ -769,6 +775,7 @@ if (PHONE) {
   document.addEventListener('fullscreenchange', () => away(!document.fullscreenElement));
   // Called by the app when something of the phone lies on the game.
   globalThis.karambolAway = () => away(true);
+  addEventListener('pointerdown', () => covered = false);
   // The keyboard takes half of the screen: the field one types in stays in sight.
   addEventListener('resize', () => document.activeElement?.matches('input') && document.activeElement.scrollIntoView({ block: 'center' }));
 }
@@ -877,6 +884,13 @@ function frame(now) {
   stand(G.cam);
   draw(G.scene, G.cam, dt);
 }
+
+// The same room is open to the page of the site, as long as this network has the internet.
+if (SLOW)
+  asked.then(() => web.version && ['menu', 'lobby'].includes(screen) && !sessionStorage.getItem('karambol.stay') && $('#swift').showModal());
+// Whoever stays is not asked again: a room that this page has made would be lost on the way.
+$('#swift').onclose = () => sessionStorage.setItem('karambol.stay', 1);
+$('#swift .main').onclick = () => location.assign(`${SITE}play/${isCode(room?.code) ? '#' + room.code : location.hash}`);
 
 // An invitation pasted into the open page changes only the end of the address.
 addEventListener('hashchange', () => {

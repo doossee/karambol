@@ -87,7 +87,8 @@ export class Race {
   onSnap(m, ping) {
     this.heard = performance.now();
     const drift = m.t + ping / 2000 - this.t;
-    this.t += Math.abs(drift) > .25 ? drift : drift * .1;
+    // Messages come unevenly: the clock follows their mean, or all the others would tremble with it.
+    this.t += Math.abs(drift) > .25 ? drift : drift * clamp(Math.abs(drift) * 2, .03, .1);
     this.ping = ping;
     this.pos = m.pos;
     if (m.late)
@@ -121,7 +122,8 @@ export class Race {
         b.vz += k.z;
         b.w += k.w;
       }
-      this.predict(c, clamp(this.t - m.t + old, 0, .25));
+      // A message may also be a little ahead of this clock.
+      this.predict(c, clamp(this.t - m.t + old, -.1, .25));
       c.age = 0;
       c.ex = ox - b.x;
       c.ey = oy - b.y;
@@ -439,7 +441,7 @@ export class Race {
         this.sendAcc = 0;
         if (!me.dead && this.t > 0) {
           const b = me.b, r = v => Math.round(v * 1000) / 1000;
-          this.send({ k: 'st', n: ++this.told, t: r(this.t), s: [b.x, b.y, b.z, b.h, b.vx, b.vy, b.vz, b.w + b.spin, b.charge, b.slide, b.boost, b.st, Math.max(b.brk, b.hbk)].map(r), ...(this.rams.length ? { ram: this.rams.map(q => q.map(r)) } : {}) });
+          this.send({ k: 'st', n: ++this.told, t: r(this.t - this.acc), s: [b.x, b.y, b.z, b.h, b.vx, b.vy, b.vz, b.w + b.spin, b.charge, b.slide, b.boost, b.st, Math.max(b.brk, b.hbk)].map(r), ...(this.rams.length ? { ram: this.rams.map(q => q.map(r)) } : {}) });
         }
         this.rams = [];
       }

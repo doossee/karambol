@@ -227,7 +227,7 @@ export function online(page) {
       return;
     const lan = wan?.lan ?? [], t = [];
     if (wan?.owner)
-      t.push(...lan.length ? [say('Создайте комнату и отправьте друзьям код. В вашей сети игра открывается и в браузере: '), el('b', lan.join(say('  или  ')))] : [say('Чтобы играть с друзьями, подключите компьютер к сети.')]);
+      t.push(...lan.length ? [say('Создайте комнату и отправьте друзьям код. В вашей сети игра открывается и в браузере: '), el('b', lan.join(say('  или  '))), ...web.version ? [say('На iPhone откройте сайт, там игра идёт быстрее: '), el('b', `${SITE}play`)] : []] : [say('Чтобы играть с друзьями, подключите компьютер к сети.')]);
     else if (wan)
       t.push(APP ? say('Комнаты на компьютере {0}', new URL(site()).hostname) : say('Сервер на связи.'));
     else if (!ALONE)

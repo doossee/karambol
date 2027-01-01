@@ -79,7 +79,7 @@ export class World {
     b.st = clamp(s[11] || 0, -1, 1);
     b.brk = clamp(s[12] || 0, 0, 1);
     c.heard = this.t;
-    c.at = clamp(Number.isFinite(t) ? t : this.t, this.t - .3, this.t);
+    c.at = clamp(Number.isFinite(t) ? t : this.t, this.t - .3, this.t + .1);
     b.y = clamp(b.y, L.y - 2, L.y + 8);
     this.moveTo(c, L);
   }
@@ -406,8 +406,11 @@ export class World {
   // Shot rows: number kind x y z vx vz target owner.
   snapshot() {
     const pos = this.ranking().map(c => c.id);
+    // The clock of a player may run a little ahead of this one: then the car is told where it was at the time of the picture.
+    // Around the line it stays where it is: a place before the line with the lap after it would count one crossing twice.
+    const ahead = c => c.bot || c.b.i < 5 || c.b.i > this.tr.N - 6 ? 0 : Math.max(0, c.at - this.t);
     return { k: 'snap', t: Math.round(this.t * 1000) / 1000, pos,
-      cars: this.cars.map(c => [c.id, r2(c.b.x), r2(c.b.y), r2(c.b.z), Math.round(c.b.h * 1000) / 1000, r2(c.b.vx), r2(c.b.vy), r2(c.b.vz), r2(c.b.w + c.b.spin), Math.round(c.hp), r2(c.shield), r2(c.dead), r2(c.safe), r2(c.b.slide), c.lap, r2(c.b.boost), c.items, Math.round(c.b.charge), c.done ? 1 : 0, c.score, r2(c.b.st), r2(Math.max(c.b.brk, c.b.hbk || 0)), c.bot ? 0 : r3(Math.max(0, this.t - c.at))]),
+      cars: this.cars.map(c => [c.id, r2(c.b.x - c.b.vx * ahead(c)), r2(c.b.y - c.b.vy * ahead(c)), r2(c.b.z - c.b.vz * ahead(c)), Math.round(c.b.h * 1000) / 1000, r2(c.b.vx), r2(c.b.vy), r2(c.b.vz), r2(c.b.w + c.b.spin), Math.round(c.hp), r2(c.shield), r2(c.dead), r2(c.safe), r2(c.b.slide), c.lap, r2(c.b.boost), c.items, Math.round(c.b.charge), c.done ? 1 : 0, c.score, r2(c.b.st), r2(Math.max(c.b.brk, c.b.hbk || 0)), c.bot ? 0 : r3(Math.max(0, this.t - c.at))]),
       shots: this.shots.map(s => [s.n, s.kind, r2(s.x), r2(s.y), r2(s.z), r2(s.vx), r2(s.vz), s.target ?? 0, s.by]) };
   }
   // Everything that another computer needs to go on with this race, see revive().

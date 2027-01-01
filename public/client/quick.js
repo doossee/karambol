@@ -60,7 +60,7 @@ export function matcher(act, wait = 20, place = table, shun = new Set()) {
       return go(r);
     if (now() - asked > ASK) {
       asked = now();
-      t.say({ k: 'seek' });
+      t.say({ k: 'seek' }, ASK);
     }
     if (late() || tries >= MISSES || (tries ? now() - since > SOON : opened ? now() - opened > patience : now() - born > DEAF)) {
       turn('host');
@@ -90,7 +90,7 @@ export function matcher(act, wait = 20, place = table, shun = new Set()) {
     if (t.open && own.left > LATE && own.n < MAX && now() - told > (wanted ? SOON : TELL)) {
       told = now();
       wanted = false;
-      t.say({ k: 'room', ...own });
+      t.say({ k: 'room', ...own }, SOON);
     }
   }
   const timer = setInterval(() => {

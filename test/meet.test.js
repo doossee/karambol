@@ -26,3 +26,7 @@ test('a long word goes to a full room without a frame that a tracker refuses', a
   const p = await places(), all = Array.from({ length: 12 }, () => guest('here', p.list.slice(0, 1))); await until(() => all.every(q => q.m.open)); all[0].m.say(word('x'.repeat(4000)));
   await wait(150); assert.ok(p.seen.every(m => JSON.stringify(m).length < 16000)); assert.ok(all.slice(1).filter(q => q.got.length).length >= 2); all.forEach(q => q.m.close()); p.close();
 });
+test('what a relay has kept from earlier is not taken for news, and a word with a short life is not told to a service that comes late', async () => {
+  const p = await places(true), nostr = p.list.slice(1), a = guest('here', nostr); await until(() => a.m.open); a.m.say(word('an old room')); await wait(100); const b = guest('here', nostr); await until(() => b.m.open); await wait(100); assert.deepEqual(b.got, []); a.m.say(word('a new room')); await until(() => b.got.length); assert.deepEqual(b.got, ['a new room']);
+  p.drop(1); await until(() => !b.m.open); a.m.close(); p.drop(); b.m.say(word('short'), 200); b.m.say(word('long')); const n = p.seen.length; await until(() => b.m.open, 6000); await wait(100); assert.equal(p.seen.slice(n).filter(m => m[0] === 'EVENT').length, 1); b.m.close(); p.close();
+});

@@ -12,7 +12,7 @@ import { web } from './web.js';
 export const FAR = !!globalThis.RTCPeerConnection && !!globalThis.crypto?.subtle;
 
 // The place where the players of a room meet: hear(m) gets what the others say.
-function table(code, hear) {
+export function table(code, hear) {
   let place = null, over = false, hidden = 0;
   const ready = secret(code).then(s => {
     if (!over)
@@ -44,6 +44,19 @@ function table(code, hear) {
 // race may come after the start of the next.
 const starts = f => f.startsWith('{"k":"start"'), BYE = '{"k":"bye"}';
 const FRIENDS = 11, COMING = 6, LONGEST = 4096;
+// ms: a line that is open and does not ask for the room holds a place that others want.
+const JOIN = 8000;
+// A friend comes for this one room. The program has others, of the people in the house: a friend neither sees nor enters them.
+const HOUSE = /^\{"k":"(rooms|net)"/;
+function fits(text, code) {
+  try {
+    const m = JSON.parse(text);
+    return !!m && m.k !== 'list' && m.k !== 'create' && (m.k !== 'join' || String(m.code).toUpperCase() === code);
+  }
+  catch {
+    return false;
+  }
+}
 
 // What the guest says: { me, id, p: PROTOCOL } with s, a signal of direct.js, or with no when they find no direct way; id is a new one for each
 // attempt. The host answers { to: id, s }, { to: id, no: VERSION } to another version of the game, { to: id, full } or { to: me, way }, the address of
@@ -58,7 +71,7 @@ export function door(code, dial, changed) {
   const answer = (id, more) => t.say({ to: id, ...more });
   const inside = () => [...friends.values()].filter(f => f.talk).length;
   function come(id, me) {
-    const f = { talk: null, race: 0, asked: 0, last: null, line: null };
+    const f = { opened: 0, joined: false, talk: null, race: 0, asked: 0, last: null, line: null };
     friends.set(id, f);
     f.line = direct(false, {
       signal(s) {
@@ -68,8 +81,11 @@ export function door(code, dial, changed) {
       },
       open() {
         stuck.delete(me);
+        f.opened = Date.now();
         f.talk = dial({
           message(d) {
+            if (typeof d === 'string' && HOUSE.test(d))
+              return;
             if (typeof d !== 'string') {
               const b = new Uint8Array(d.length + 1);
               b[0] = f.race;
@@ -83,7 +99,12 @@ export function door(code, dial, changed) {
           close: () => f.line.close(),
         });
       },
-      message: d => typeof d === 'string' && d.length <= LONGEST && f.talk?.send(d),
+      message(d) {
+        if (typeof d !== 'string' || d.length > LONGEST || !fits(d, code))
+          return;
+        f.joined ||= d.startsWith('{"k":"join"');
+        f.talk?.send(d);
+      },
       state: t.wake,
       close() {
         friends.delete(id);
@@ -124,6 +145,9 @@ export function door(code, dial, changed) {
     for (const [id, at] of stuck)
       if (Date.now() - at > 20000)
         stuck.delete(id);
+    for (const f of friends.values())
+      if (f.opened && !f.joined && Date.now() - f.opened > JOIN)
+        f.line.close();
     if (told !== (told = [t.open, inside(), stuck.size].join()))
       changed();
   }, 500);

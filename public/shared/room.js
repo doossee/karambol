@@ -6,16 +6,21 @@ import { DT } from './physics.js';
 export const MAX = 12;
 // The lights wait so long, s, for those who still load the track: a phone that sees it for the first time needs about half a minute.
 const PATIENCE = 45;
-const BOTS = ['Duke', 'Thunder', 'Spark', 'Typhoon', 'Dash', 'Fox', 'Fakir', 'Bison', 'Bolt', 'Casper', 'Bolide', 'Sheriff'];
+// A quick match: cars on the track, bots take the free places; s: how long it waits for players, at least after one has come, at most when they
+// come and go; how long the results stand; the wait after them for those who already are several.
+const CARS_QUICK = 8, WAIT = 20, GREET = 8, LONGEST = 60, REST = 12, NEXT = 10;
+export const BOTS = ['Duke', 'Thunder', 'Spark', 'Typhoon', 'Dash', 'Fox', 'Fakir', 'Bison', 'Bolt', 'Casper', 'Bolide', 'Sheriff'];
 // Signs that cannot be seen or turn the text round, and heaps of accents, do not belong in names and words.
 const plain = (s, n) => typeof s === 'string' ? [...s.replace(/\p{C}/gu, '').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()].slice(0, n).join('') : '';
 const clean = (s, n, d) => plain(typeof s === 'string' ? s.replace(/[<>]/g, '') : '', n).trim() || d;
+export const tidy = name => clean(name, 16, 'Racer');
 const kind = v => Number.isInteger(v) && v >= 0 && v < 8 ? v : null;
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const mixed = a => [...a].sort(() => Math.random() - .5);
 // One lobby and its races. Runs in the server for online play and in the page for solo play.
 export class Room {
-  constructor(code, { open = false } = {}) {
+  // quick: a room for strangers, which starts its races by itself, the first one in `wait` seconds.
+  constructor(code, { open = false, quick = false, wait = WAIT } = {}) {
     this.code = code;
     this.members = new Map();
     this.host = null;
@@ -27,6 +32,10 @@ export class Room {
     this.dice = pick(TRACKS).id;
     this.empty = 0;
     this.set = { track: 'samarkand', laps: 3, mode: 'race', bots: 5, level: 'normal', open, time: 180 };
+    if (quick)
+      Object.assign(this.set, { quick, track: 'random', laps: 2, bots: CARS_QUICK, open: false });
+    this.left = Number.isFinite(wait) ? Math.max(5, Math.min(WAIT, wait)) : WAIT;
+    this.waited = 0;
   }
   // The track of the next race, known early so that everybody loads it while waiting.
   get next() { return this.set.track === 'random' ? this.dice : this.set.track; }
@@ -34,10 +43,13 @@ export class Room {
     if (this.members.size >= MAX)
       return null;
     const id = this.nextId++;
-    const m = { id, send, name: clean(name, 16, 'Racer'), car: 'bars', paint: PAINTS[0], ready: false, wins: 0, ping: 0, racing: false };
+    const m = { id, send, name: tidy(name), car: 'bars', paint: PAINTS[0], ready: false, wins: 0, ping: 0, racing: false };
     this.members.set(id, m);
     this.host ??= id;
     this.look(m, car, paint);
+    this.fill();
+    if (this.state === 'lobby' && this.members.size > 1 && this.waited < LONGEST)
+      this.left = Math.max(this.left, GREET);
     send({ k: 'joined', id, code: this.code });
     this.info();
     return id;
@@ -56,6 +68,7 @@ export class Room {
       return;
     if (this.host === id)
       this.host = this.members.keys().next().value ?? null;
+    this.fill();
     const c = this.world?.car(id);
     if (c && this.state === 'race') {
       c.bot = true;
@@ -69,15 +82,22 @@ export class Room {
       return this.toLobby();
     this.info();
   }
+  fill() {
+    if (this.set.quick)
+      this.set.bots = Math.max(0, CARS_QUICK - this.members.size);
+  }
   cast(m) { for (const x of this.members.values())
     x.send(m); }
   info() {
-    this.cast({ k: 'room', code: this.code, host: this.host, state: this.state, set: this.set, next: this.next,
+    this.cast({ k: 'room', code: this.code, host: this.host, state: this.state, set: this.set, next: this.next, ...this.set.quick && { left: Math.max(0, this.left) },
       members: [...this.members.values()].map(({ id, name, car, paint, ready, wins, ping }) => ({ id, name, car, paint, ready, wins, ping })) });
   }
   handle(id, m) {
     const me = this.members.get(id);
     if (!me || !m)
+      return;
+    // Among strangers nobody decides for the others.
+    if (this.set.quick && (m.k === 'set' || (m.k === 'start' || m.k === 'lobby') && (this.members.size > 1 || this.state === 'race')))
       return;
     switch (m.k) {
       case 'st':
@@ -187,14 +207,20 @@ export class Room {
   }
   toLobby() {
     this.state = 'lobby';
+    this.left = this.members.size > 1 ? NEXT : WAIT;
+    this.waited = 0;
     this.world = null;
     for (const p of this.members.values())
       p.racing = false;
     this.info();
   }
   update(dt) {
-    if (this.state !== 'race')
+    if (this.state !== 'race') {
+      this.waited += dt;
+      if (this.set.quick && (this.left -= dt) <= 0)
+        this.state === 'lobby' ? this.start() : this.toLobby();
       return;
+    }
     const late = [...this.members.values()].filter(m => m.racing && !m.loaded).length;
     if (late && this.hold > 0 && (this.hold -= dt) > 0) {
       if ((this.beat -= dt) < 0) {
@@ -229,6 +255,7 @@ export class Room {
       if (w)
         w.wins++;
       this.state = 'results';
+      this.left = REST;
       this.cast({ k: 'end', results, mode: this.set.mode, track: this.world.tr.id });
       this.info();
     }

@@ -9,6 +9,7 @@ import { $, el, store } from './dom.js';
 import { door, FAR, visit } from './friends.js';
 import { keeper } from './keeper.js';
 import { say } from './lang.js';
+import { fair, matcher } from './quick.js';
 import { asked, web } from './web.js';
 import { ALONE, APP, find, reach, settle, site } from './where.js';
 
@@ -89,11 +90,20 @@ const ENDS = {
   full: 'В комнате уже 12 игроков.',
 };
 
+// ms: how long a room of strangers may take from one step to the next, how long the results stand after their host has gone. FIRST: the player who
+// made the room.
+const STAND = 75000, READ = 10000, FIRST = 1;
+
 // page: hear(m) gets what the room says; left(): the room is gone, and it was not the player who left; changed(): the invitation of the lobby is
 // another one now; quiet(yes): the friend's page is not heard for a moment; me(): who comes into a room; idle(): the player is in the menu;
-// solo(): in a race without friends; racing(): in any race.
+// solo(): in a race without friends; racing(): in any race; seek(again): a quick match is looked for, again: the room of the last one is gone;
+// reads(): the player has the results before them; parted(ms): the room is gone, and the next one is looked for in so many ms.
 export function online(page) {
   let home = null, own = null, far = null, line = null, gate = null;
+  // The search for a quick match and, once it stands, the room of it; mine: what the own room said last, and when.
+  // ordered: a room of the program is on its way; unwanted: the player has left before it came. shun: rooms of strangers that did not play fair.
+  let quick = null, mine = null, ordered = false, unwanted = false;
+  const shun = new Set();
   let wire = null, wan = null, wanted = '', making = false, broken = false, losses = 0, ping = 0, pongs = [];
 
   const status = (...t) => $('#net').replaceChildren(...t);
@@ -132,6 +142,42 @@ export function online(page) {
   });
 
   function hear(from, m) {
+    if (from === home && m.k === 'joined') {
+      ordered = false;
+      if (unwanted)
+        return unwanted = false;
+    }
+    if (quick && m.k === 'joined')
+      quick.me = m.id;
+    if (quick && (from === far || from === line)) {
+      const { k } = m, now = performance.now();
+      m = k === 'err' ? null : fair(m, { me: quick.me, hide: APP });
+      if (!m && (k === 'snap' || k === 'ev'))
+        return;
+      if (from === far) {
+        // Strangers: a room that has started, or is none for a quick match, is not entered.
+        if (!m || k === 'room' && (from !== line || !quick.entered && m.state !== 'lobby'))
+          return lose(!m);
+        if (k === 'room' && !quick.entered) {
+          quick.entered = true;
+          quick.due = now + STAND;
+          quick.search.inside();
+        }
+        // The one who made the room has left, and with them its search: nobody else would ever come in.
+        if (k === 'room' && m.state === 'lobby' && !m.members.some(p => p.id === FIRST))
+          return match(true);
+        if (k === 'start')
+          quick.due = now + STAND;
+        if (k === 'snap' && !m.late)
+          quick.due = Infinity;
+        if (k === 'end')
+          quick.due = now + STAND;
+      }
+      else if (!m)
+        return;
+      else if (k === 'room')
+        mine = { m, at: now };
+    }
     if (m.k === 'pong') {
       // The shortest of the last answers: the others waited for a busy page, not for the line.
       if (from === (line || home)) {
@@ -164,12 +210,14 @@ export function online(page) {
       sessionStorage.setItem('karambol.v', m.v);
       return location.reload();
     }
-    gate?.way(m.url);
+    if (!quick)
+      gate?.way(m.url);
     rest();
     page.changed();
   }
   function refused(from, m) {
     // The program does not know this room. It was started anew, or the room is somewhere in the internet.
+    ordered = false;
     if (from === home && wan?.owner && made('home', m.lost))
       return create(m.lost);
     if (from === home && isCode(m.lost) && FAR && !made('home', m.lost))
@@ -189,17 +237,104 @@ export function online(page) {
     wanted = '';
     losses = 0;
     pongs = [];
-    history.replaceState(null, '', '#' + code);
+    // The room of a quick match has no invitation, and nobody comes back to it.
+    if (!quick)
+      history.replaceState(null, '', '#' + code);
     // Whoever has made the room lets friends in from the internet, after a new start of the page too, and so does the computer with the program.
-    if (making)
+    if (making && !quick)
       kept.setItem('karambol.made', (from === own ? 'own ' : 'home ') + code);
     gate?.close();
     gate = null;
-    if (FAR && (from === own || from === home && (wan?.owner || made('home', code)))) {
+    if (FAR && (from === own || from === home && (wan?.owner || made('home', code) || quick))) {
       gate = door(code, from === own ? own.dial : on => dial(new URL('/ws?guest', site()), on), page.changed);
-      gate.way(wan?.url);
+      if (!quick)
+        gate.way(wan?.url);
     }
     rest();
+  }
+
+  // --- a quick match, see quick.js
+  const end = () => {
+    quick?.search.close();
+    quick = mine = null;
+    // The program makes the room all the same: it is left at once, and the news of it is not for the player any more.
+    if (ordered)
+      home?.send({ k: 'leave' });
+    unwanted ||= ordered && !!home;
+    ordered = false;
+  };
+  // Out of the room, whoever has it.
+  function out() {
+    if (line === own) {
+      gate?.close(true);
+      shut();
+    }
+    else {
+      gate?.leave();
+      if (line === home)
+        home?.send({ k: 'leave' });
+    }
+    gate = line = mine = null;
+  }
+  // The room of a stranger has not let in, or is gone. Whoever was inside looks for the next one, but first reads the results.
+  function lose(foul) {
+    const { entered, search, code } = quick;
+    if (foul)
+      shun.add(code);
+    far?.close();
+    far = line = null;
+    if (!entered)
+      return search.missed();
+    if (!page.reads())
+      return match(true);
+    end();
+    const timer = setTimeout(() => match(true), READ);
+    quick = { search: { close: () => clearTimeout(timer) } };
+    page.parted(READ);
+  }
+  function approach(code) {
+    quick.code = code;
+    if (line) {
+      out();
+      page.seek();
+    }
+    stop();
+    const f = far = visit(code, {
+      open: () => f.send({ k: 'join', code, ...page.me() }),
+      message: m => f === far && hear(f, m),
+      state: s => quick?.entered ? page.quiet(s === 'quiet') : s === 'found' && quick?.search.found(),
+      way() { },
+      close: () => f === far && lose(),
+    });
+  }
+  const waiting = () => mine && mine.m.state === 'lobby' && line && line !== far
+    ? { code: mine.m.code, n: mine.m.members.length, left: mine.m.left - (performance.now() - mine.at) / 1000 } : null;
+  // Tells whether there is a search now.
+  function match(again) {
+    if (line)
+      out();
+    end();
+    stop();
+    making = false;
+    forget();
+    if (!FAR || !home && !ALONE) {
+      status(say(FAR ? 'Нет связи с сервером. Гонка с ботами доступна, подключаемся снова…' : 'Быстрая игра ищет соперников через интернет, а здесь браузер этого не даёт. Откройте игру на сайте, в приложении или в программе на компьютере.'));
+      if (again)
+        page.left();
+      point();
+      return false;
+    }
+    quick = { entered: false, due: Infinity, me: null, code: '', search: matcher({ go: approach, host: wait => create(undefined, wait), room: waiting }, 20, undefined, shun) };
+    page.seek(again);
+    return true;
+  }
+
+  // Whoever does not want to wait for others.
+  function alone() {
+    if (!quick?.search.alone || line === far && far)
+      return;
+    quick.search.alone();
+    (own || home)?.send({ k: 'start' });
   }
 
   // --- a friend's room
@@ -212,6 +347,7 @@ export function online(page) {
       shut();
   };
   const quit = () => {
+    end();
     stop();
     making = false;
     forget();
@@ -260,8 +396,10 @@ export function online(page) {
     wire?.close();
     const inside = line && line === home;
     wire = home = wan = null;
+    ordered = unwanted = false;
     page.hear({ k: 'rooms', rooms: [] });
     if (inside) {
+      end();
       gate?.close();
       gate = line = null;
       page.left();
@@ -355,6 +493,9 @@ export function online(page) {
 
   setInterval(() => {
     const m = { k: 'ping', t: performance.now(), p: Math.round(ping) };
+    // A room that never starts its race holds the players back.
+    if (quick?.entered && performance.now() > quick.due)
+      lose(true);
     if (line !== home)
       line?.send(m);
     if (!home || page.solo())
@@ -367,29 +508,30 @@ export function online(page) {
       home.send({ k: 'list' });
   }, 1500);
 
-  function create(code) {
+  // wait: a room for a quick match, which starts in so many seconds.
+  function create(code, wait) {
     stop();
-    if (!home && !(ALONE && FAR))
+    if (!home && !(ALONE && FAR)) {
+      if (quick) {
+        end();
+        page.left();
+      }
       return point();
+    }
     if (!home && !own) {
-      const rooms = keep(), talk = rooms.dial({ message: f => hear(mine, read(f)) }), mine = { ...rooms, send: m => talk.send(JSON.stringify(m)) };
-      own = mine;
+      const rooms = keep(), talk = rooms.dial({ message: f => hear(here, read(f)) }), here = { ...rooms, send: m => talk.send(JSON.stringify(m)) };
+      own = here;
     }
     making = true;
-    status(say('Создаём комнату…'));
-    (own || home).send({ k: 'create', code, open: true, ...page.me() });
+    if (!quick)
+      status(say('Создаём комнату…'));
+    else
+      ordered = !own;
+    (own || home).send({ k: 'create', code, open: !quick, quick: !!quick, wait, ...page.me() });
   }
   function leave() {
-    if (line === own) {
-      gate?.close(true);
-      shut();
-    }
-    else {
-      gate?.leave();
-      if (line === home)
-        home?.send({ k: 'leave' });
-    }
-    gate = line = null;
+    out();
+    end();
     stop();
     kept.removeItem('karambol.made');
     making = false;
@@ -398,10 +540,12 @@ export function online(page) {
       news(wan);
   }
   function join(code) {
-    if (line) {
+    const busy = line || quick;
+    end();
+    if (line)
       leave();
+    if (busy)
       page.left();
-    }
     stop();
     making = false;
     if (home)
@@ -417,7 +561,11 @@ export function online(page) {
     connect();
 
   return {
-    create: () => create(), join, leave, quit,
+    create() {
+      end();
+      create();
+    },
+    join, leave, quit, match: () => match(), alone, lost: () => quick && line === far && far && lose(true), get quick() { return !!quick; },
     send: m => line?.send(m),
     get ping() { return ping; },
     // What the lobby has for those who are not there yet. links: [title, text to copy, whether it is also shown, to be typed on another device]; note:

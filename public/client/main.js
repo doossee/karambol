@@ -4,6 +4,7 @@ import { CARS, PAINTS } from '../shared/cars.js';
 import { eases } from '../shared/physics.js';
 import { Room } from '../shared/room.js';
 import { isCode } from '../shared/hub.js';
+import { TRACKS } from '../shared/tracks.js';
 import { lang, page, say } from './lang.js';
 import { $, el, store } from './dom.js';
 import { Race } from './race.js';
@@ -130,7 +131,9 @@ function garage() {
   showCar(S.car, S.paint);
   store.set('car', S.car);
   store.set('paint', S.paint);
-  if (room)
+  if (room?.seeking)
+    seek();
+  else if (room)
     send({ k: 'me', car: S.car, paint: S.paint });
 }
 
@@ -169,6 +172,12 @@ const net = online({
     room = results = null;
     show('menu');
   },
+  seek, reads: () => !!results && screen !== 'lobby' && screen !== 'pick',
+  parted(ms) {
+    room = { ...room, parted: true };
+    startsAt = performance.now() + ms;
+    again();
+  },
 });
 const send = m => local ? local.handle(myId, m) : net.send(m);
 
@@ -189,6 +198,7 @@ function on(m) {
   }
   if (m.k === 'room') {
     room = m;
+    startsAt = performance.now() + m.left * 1000;
     for (const b of $('#paints').children)
       b.disabled = m.members.some(x => x.id !== myId && x.paint === b.dataset.p);
     lobby();
@@ -201,12 +211,16 @@ function on(m) {
     again();
   }
   if (m.k === 'chat') {
-    const p = el('p'), t = phrase(m.t) ?? (SHELL ? null : m.t);
-    p.append(el('b', m.name + ': '), t ?? say('… (приложение показывает только готовые фразы)'));
+    const p = el('p'), t = phrase(m.t) ?? (SHELL || net.quick ? null : m.t);
+    // Strangers have the ready phrases only, whatever their pages send.
+    if (net.quick && !t)
+      return;
+    const name = net.quick ? room?.members.find(q => q.id === m.id)?.name ?? '' : m.name;
+    p.append(el('b', name + ': '), t ?? say('… (приложение показывает только готовые фразы)'));
     $('#chat').append(p);
     $('#chat').scrollTop = $('#chat').scrollHeight;
     if (race && t)
-      race.feed(`${m.name}: ${t}`);
+      race.feed(`${name}: ${t}`);
   }
   if (m.k === 'start')
     begin(m);
@@ -215,6 +229,13 @@ function on(m) {
   if (m.k === 'ev')
     race ? race.onEvents(m.ev) : missed?.push(...m.ev.filter(e => e.k === 'ball' || e.k === 'spawn'));
   if (m.k === 'end') {
+    if (net.quick && performance.now() - touched > AWAY) {
+      toMenu();
+      $('#net').textContent = say('Вас долго не было, игра вышла из гонки.');
+      return;
+    }
+    if (net.quick && m.track !== driven)
+      return;
     results = m;
     if (m.mode === 'hunt')
       race?.big(say('Время вышло'), 1600);
@@ -223,8 +244,9 @@ function on(m) {
 }
 
 // Loading may outlast the countdown, so pickups and respawns that happen meanwhile are replayed.
-let missed = null, loadId = 0;
+let missed = null, loadId = 0, driven = '';
 async function begin(m) {
+  driven = m.cfg.track;
   leaveRace();
   results = null;
   show('load');
@@ -259,7 +281,7 @@ async function begin(m) {
     pace.start(r.world.look.sharp || 1.4);
     race = r;
     race.suit(S);
-    if (m.cfg.mode === 'test')
+    if (local && m.cfg.mode === 'test')
       lab.enter(race);
     resize();
     r.fx.rehearse(() => draw(r.scene, r.cam, 0));
@@ -316,7 +338,7 @@ function toMenu() {
 }
 
 // The button that Enter presses first on each screen.
-const FIRST = { menu: '#solo', pick: '#done', lobby: '#start:not([hidden]), #ready:not([hidden])', results: '#again' };
+const FIRST = { menu: '#quick', pick: '#done', lobby: '#start:not([hidden]), #ready:not([hidden])', results: '#again' };
 // A race may end in the middle of a corner: the results take no keys until the driver has let go of them.
 let calm = 0;
 const driving = pressed => {
@@ -385,23 +407,29 @@ const set = s => {
 };
 buildRoom(set);
 function lobby() {
-  if (!PHONE || room.state === 'lobby')
+  if (room.next && (!PHONE || room.state === 'lobby'))
     (PHONE ? ahead : load)(room.next).catch(() => { });
-  showRoom({ room, myId, local, invite: local ? null : net.invite(room.code), way: net.way });
+  showRoom({ room, myId, local, invite: local || net.quick ? null : net.invite(room.code), way: net.way });
+  clock();
 }
 
-// The stores want reports, blocking and terms of use wherever strangers can write to each other: the apps have ready phrases instead.
-if (SHELL) {
+// The stores want reports, blocking and terms of use wherever strangers can write to each other: the apps, and a quick match everywhere, have ready
+// phrases instead.
+{
   const s = el('select');
   s.ariaLabel = say('Сообщение');
   s.append(...[[say('Сказать…'), ''], ...phrases()].map(([t, value]) => Object.assign(el('option', t), { value })));
-  s.onchange = () => {
-    send({ k: 'chat', t: s.value });
+  const speak = () => {
+    if (s.value)
+      send({ k: 'chat', t: s.value });
     s.value = '';
   };
-  $('#say').replaceChildren(s);
+  // The arrows and a pad only walk through the list, see nav.js: there the button sends.
+  s.onchange = e => e.isTrusted && speak();
+  $('#say').addEventListener('submit', speak);
+  SHELL ? $('#say').replaceChildren(s) : $('#say button').before(s);
 }
-else
+if (!SHELL)
   $('#phrases').append(...phrases().map(([t]) => el('option', t)));
 $('#say').onsubmit = e => {
   e.preventDefault();
@@ -414,11 +442,49 @@ $('#say').onsubmit = e => {
 $('#ready').onclick = () => send({ k: 'me', ready: !room.members.find(m => m.id === myId)?.ready });
 $('#start').onclick = () => {
   audio.unlock();
-  send({ k: 'start' });
+  room.seeking ? net.alone() : send({ k: 'start' });
 };
 
 $('#leave').onclick = toMenu;
 $('#garage').onclick = () => show('pick');
+
+// --- a quick match: the lobby stands at once, with the player alone in it, while others are looked for
+let startsAt = 0;
+function seek(again) {
+  leaveRace();
+  results = null;
+  room = { seeking: true, pic: room?.pic ?? TRACKS[Math.floor(Math.random() * TRACKS.length)].id, again: again ?? room?.again, code: '', host: null, state: 'lobby', next: null, set: { quick: true, track: 'random', laps: 2, mode: 'race', level: 'normal', bots: 7, open: false },
+    members: [{ id: 0, ...me(), ready: false, wins: 0, ping: 0 }] };
+  myId = 0;
+  $('#chat').textContent = '';
+  if (screen !== 'lobby' && screen !== 'pick')
+    show('lobby');
+  lobby();
+}
+function clock() {
+  if (!room?.set.quick || room.seeking)
+    return;
+  const s = Math.max(0, Math.ceil((startsAt - performance.now()) / 1000));
+  if (room.state === 'lobby')
+    $('#wait').textContent = say('Старт через {0} с', s);
+  if (results && !room.parted && room.members.length > 1)
+    $('#again').textContent = say('Дальше через {0} с', s);
+}
+setInterval(clock, 250);
+// Who has let go of everything for a whole race is away: the rooms of a quick match would race on with an empty car for ever.
+const AWAY = 150000;
+let touched = 0;
+for (const t of ['keydown', 'pointerdown', 'pointermove'])
+  addEventListener(t, () => touched = performance.now(), true);
+$('#quick').onclick = () => {
+  audio.unlock();
+  store.get('strangers') ? net.match() : $('#strangers').showModal();
+};
+$('#agree').onclick = () => {
+  store.set('strangers', true);
+  $('#strangers').close();
+  net.match();
+};
 $('#create').onclick = () => {
   audio.unlock();
   net.create();
@@ -481,9 +547,10 @@ $('#nick').onchange = () => {
 };
 
 function again() {
-  const b = $('#again'), host = room?.host === myId;
+  const b = $('#again'), host = room?.set.quick ? room.parted || room.members.length === 1 : room?.host === myId;
   b.textContent = host ? say('Следующая гонка') : say('Ждём хозяина комнаты');
   b.disabled = !host;
+  clock();
 }
 
 function showResults(m) {
@@ -497,6 +564,8 @@ function showResults(m) {
 }
 
 $('#again').onclick = () => {
+  if (room?.parted)
+    return net.match();
   results = null;
   send({ k: 'lobby' });
   if (local)
@@ -565,7 +634,7 @@ asked.then(() => $('#privacy').hidden = !web.version);
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().then(() => navigator.keyboard?.lock?.(['Escape'])).catch(() => { });
 $('#full').onclick = () => WHOLE && !document.fullscreenElement ? whole() : full();
 // Android gives a race the whole screen and lays it sideways. Safari cannot: there the game may stand on the home screen (index.html).
-for (const id of ['#start', '#ready', '#resume', '#redo'])
+for (const id of ['#start', '#ready', '#resume', '#redo', '#quick', '#agree'])
   $(id).addEventListener('click', whole);
 if (WHOLE)
   $('#turn p').textContent = say('Или коснитесь экрана: он повернётся сам.');
@@ -763,13 +832,24 @@ function frame(now) {
     if (lab.race)
       lab.update(dt, local.world?.car(myId));
   }
+  if (K.with === 'pad' && activePad()?.buttons.some(b => b.value > .5))
+    touched = now;
   if (menuPad(now)) {
     K.hush();
     holds('pad');
   }
   if (race) {
     if (!(local && busy()))
-      race.update(dt, window.karambolAuto ? window.karambolAuto(race) : input(), !!local);
+      try {
+        race.update(dt, window.karambolAuto ? window.karambolAuto(race) : input(), !!local);
+      }
+      catch (e) {
+        // What a stranger's room has sent must not stop the picture: that room is left.
+        if (!net.quick)
+          throw e;
+        console.error(e);
+        net.lost();
+      }
     else
       K.read(press);
     if (paced() && pace.tick(dt))

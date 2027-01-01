@@ -143,16 +143,28 @@ function trackPage(id) {
   $('#tfacts').replaceChildren(...!t ? [] : [[say('Длина'), f.km.toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + say(' км')], [say('Поворотов'), f.bends], ...best ? [[say('Ваш лучший круг'), fmt(best)]] : []].flatMap(([a, b]) => [el('dt', a), el('dd', b)]));
 }
 
+// While a quick match is looked for no track is known yet.
+function seekPage(id) {
+  $('#tname').dataset.key = '';
+  $('#lobby .shot').style.setProperty('--pic', picture(id));
+  $('#tname').textContent = say('Ищем соперников…');
+  $('#tnote').textContent = say('Никого не найдём, начнём с ботами');
+  $('#tmap').innerHTML = '';
+  $('#tfacts').replaceChildren();
+}
+
 const state = (m, room, local) => [m.id === room.host && !local ? say('хозяин') : m.ready ? say('готов') : local ? '' : say('ждём'), m.wins ? say('побед: {0}', m.wins) : '', local ? '' : m.ping + say(' мс')].filter(Boolean).join(' · ');
 
 // invite: see online.js, nothing in a race without friends; way(on) opens the way through the internet.
 export function showRoom({ room, myId, local, invite, way }) {
-  const host = room.host === myId, mine = room.members.find(m => m.id === myId), set = room.set;
+  const { quick } = room.set, alone = room.members.length === 1;
+  const host = quick ? alone : room.host === myId, mine = room.members.find(m => m.id === myId), set = room.set;
   $('#lobby').classList.toggle('solo', !!local);
-  $('#ltitle').textContent = local ? say('Гонка с ботами') : say('Комната ');
-  $('#lcode').textContent = local ? '' : room.code;
+  $('#lobby').classList.toggle('quick', !!quick);
+  $('#ltitle').textContent = local ? say('Гонка с ботами') : quick ? say('Быстрая игра') : say('Комната ');
+  $('#lcode').textContent = local || quick ? '' : room.code;
   invitation(invite?.links ?? []);
-  $('#note').textContent = invite?.note ?? '';
+  $('#note').textContent = !quick ? invite?.note ?? '' : room.again ? say('Хозяин гонки вышел, ищем новую…') : room.seeking ? '' : alone ? say('Ищем соперников…') : say('Соперники найдены: {0}', room.members.length - 1);
   const wan = invite?.way, open = wan?.state === 'on', b = $('#wan button');
   $('#wan').hidden = !wan;
   b.disabled = wan?.state === 'busy';
@@ -162,11 +174,11 @@ export function showRoom({ room, myId, local, invite, way }) {
   $('#members').replaceChildren(...room.members.map(m => {
     const li = el('li', null, m.id === myId ? 'me' : ''), i = el('i');
     i.style.setProperty('--c', m.paint);
-    li.append(i, el('b', m.name), el('small', carById(m.car).name), el('span', state(m, room, local)));
+    li.append(i, el('b', m.name), el('small', carById(m.car).name), el('span', quick ? m.id === myId || !m.ping ? '' : m.ping + say(' мс') : state(m, room, local)));
     return li;
   }), ...set.bots ? [el('li', say('и боты: {0}', Math.min(set.bots, 12 - room.members.length)), 'bots')] : []);
-  $('#say').hidden = $('#chat').hidden = !!local;
-  trackPage(set.track);
+  $('#say').hidden = $('#chat').hidden = !!local || quick && alone;
+  room.seeking ? seekPage(room.pic) : trackPage(quick && room.next || set.track);
   for (const b of $('#tracks').children) {
     b.setAttribute('aria-pressed', b.dataset.t === set.track);
     b.disabled = !host;
@@ -179,11 +191,12 @@ export function showRoom({ room, myId, local, invite, way }) {
   $('#o-open').disabled = !host;
   $('#o-open').parentNode.hidden = !invite?.listed;
   $('#o-laps').parentNode.hidden = set.mode === 'hunt';
-  $('#ready').hidden = host;
+  $('#ready').hidden = host || quick;
   const busy = room.state !== 'lobby', set_ = !busy && mine?.ready;
   $('#ready').textContent = busy ? say('Идёт гонка, ждём') : set_ ? say('Отменить готовность') : say('Готов');
   $('#ready').classList.toggle('main', !set_);
   $('#wait').textContent = !host && set_ ? say('Ждём хозяина комнаты') : '';
+  $('#start').textContent = quick ? say('Начать с ботами') : say('Старт');
   $('#start').hidden = !host;
   $('#start').disabled = room.state !== 'lobby';
 }
@@ -228,7 +241,9 @@ export function showLoading(id, K) {
 export function showTable({ results, mode }, myId, track) {
   const hunt = mode === 'hunt', own = results.findIndex(r => r.id === myId), place = own + 1;
   const quick = Math.min(...results.map(r => r.best || Infinity)), most = Math.max(...results.map(r => r.wrecks)), first = results[0]?.time;
-  const record = own >= 0 && bestLap.add(track, results[own].best);
+  // Faster than any car can go: a made up time would stay the best one for ever.
+  const real = own >= 0 && results[own].best > getTrack(track).N * getTrack(track).ds / 90;
+  const record = real && bestLap.add(track, results[own].best);
   $('#rtrack').textContent = getTrack(track).name + (record ? ' · ' + say('ваш новый лучший круг: {0}', fmt(results[own].best)) : '');
   $('#rtitle').textContent = place === 1 ? say('Вы победили') : place ? say('Ваше место: {0}', place) : say('Итоги');
   $('#rcol').textContent = hunt ? say('Очки') : say('Время');

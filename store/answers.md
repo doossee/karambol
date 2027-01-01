@@ -29,9 +29,9 @@
 |---|---|
 | Parental Controls, Age Assurance | No |
 | Unrestricted Web Access | No |
-| User-Generated Content | No: игроки ничего не публикуют. Свободный текст один, имя до 16 знаков, его видят игроки комнаты и те, кто подключён к тому же компьютеру в Wi-Fi |
+| User-Generated Content | No: игроки ничего не публикуют. Свободный текст один, имя до 16 знаков, его видят игроки комнаты и те, кто подключён к тому же компьютеру в Wi-Fi. В быстрой игре приложение показывает вместо имён незнакомых номера |
 | Social Media, Shared Location | No |
-| Messaging and Chat | **Yes**: готовые фразы внутри комнаты |
+| Messaging and Chat | **Yes**: готовые фразы внутри комнаты, в быстрой игре и с незнакомыми |
 | Advertising | No |
 | Profanity, Horror, Alcohol, Dating, Medical, Sexuality: все строки | None / No |
 | Cartoon or Fantasy Violence | **Frequent**: машины бьют друг друга всю гонку, взрываются, людей не ранят |
@@ -52,7 +52,7 @@ The whole game is inside the app and works offline: press "Race against bots" ("
 
 The game is played in landscape only. The gas is pressed automatically; steer with the buttons at the lower left, the balls are at the lower right.
 
-Playing with friends: "Create a room" shows a code. Another device types this code, and the two devices connect directly (WebRTC). There is no public list of rooms on the internet and no matching with strangers. In the app players talk only with a short list of ready phrases: nobody can type a message, and a text typed in the browser version is not shown in the app. The only free text is the name of a player, up to 16 characters. To test it you need two devices with the app, or one device and a browser at the site of the game.
+Playing with friends: "Create a room" shows a code. Another device types this code, and the two devices connect directly (WebRTC). "Quick play" ("Быстрая игра") matches the player with strangers who are looking for a race at the same moment; before the first search the app says so and asks. Strangers appear in the app as "Racer 2", never by the name they have typed. In the app players talk only with a short list of ready phrases: nobody can type a message, and a text typed in the browser version is not shown in the app. The only free text is the name of a player, up to 16 characters, and the app shows it only in rooms entered by a code or in the same Wi-Fi. To test it you need two devices with the app, or one device and a browser at the site of the game.
 
 The Local Network permission: a player may run the free companion program on a computer; the app then finds it in the same Wi-Fi, and its menu lists the open rooms on that computer: whoever is connected to the same computer can enter them without typing a code. The host can switch this off for a room. The app only exchanges messages with it and loads no code or pages from it. You can refuse the permission, everything else works.
 
@@ -100,7 +100,7 @@ Google считает сбором любую отправку с телефон
 | Насилие против людей, кровь, страх | Нет |
 | Секс, грубый язык, наркотики, алкоголь | Нет |
 | Азартные игры, в том числе понарошку; случайные платные предметы | Нет |
-| Общение или обмен содержимым между игроками | **Да**: игроки одной комнаты видят имена друг друга и обмениваются готовыми фразами, свободного чата в приложении нет. Вход по коду, а в открытую комнату на компьютере в той же сети Wi-Fi и без него |
+| Общение или обмен содержимым между игроками | **Да**: игроки одной комнаты видят имена друг друга и обмениваются готовыми фразами, свободного чата в приложении нет. Вход по коду, в открытую комнату на компьютере в той же сети Wi-Fi и без него, а «Быстрая игра» соединяет с незнакомыми, там вместо имён номера |
 | Передача места игрока другим | Нет |
 | Покупки | Нет |
 | Открытый доступ в интернет, браузер | Нет |

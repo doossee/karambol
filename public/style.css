@@ -98,6 +98,8 @@ h1 i{display:inline-block;box-sizing:border-box;width:.70em;height:.70em;margin:
 #members small,#members span{font-size:14px;color:#d3d6da}
 #members .me b{color:var(--hot)}
 #members .bots{display:block;color:#d3d6da;font-size:15px;border:0}
+#lobby.quick :is(#opts,#tracks),#say:has(input) select,.quick #say input{display:none}
+#lobby.quick #say select{display:block;flex:1}
 #chat{overflow:auto;font-size:14px;min-height:0;max-height:180px}
 #chat p{margin:3px 0;overflow-wrap:anywhere}
 .where{grid-area:where;display:grid;justify-items:end;align-content:end;text-align:right;text-shadow:0 1px 14px #000c;min-height:0}
@@ -371,6 +373,10 @@ dd{margin:0}
   #members b{font-size:19px}
   #members small{display:none}
   #chat{grid-area:chat}
+  #lobby.quick{grid-template:"head" max-content "who" max-content "chat" max-content "where" minmax(max-content,1fr) "say" max-content "foot" max-content/minmax(0,1fr);align-content:stretch}
+  #lobby.quick .where{display:grid}
+  #lobby.quick #tname{font-size:44px;line-height:1}
+  #lobby.quick :is(#tnote,#tfacts){margin:0;font-size:14px}
   #say{grid-area:say}
   #note{order:0;flex:1 1 170px;font-size:14px;line-height:1.25}
   #lobby footer{padding-bottom:max(12px,var(--sb))}

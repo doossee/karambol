@@ -48,7 +48,7 @@ export class Hub {
       if (m.k === 'create' || m.k === 'join') {
         made = made.filter(c => rooms.has(c));
         const code = String(m.code).toUpperCase(), free = owner || rooms.size < ROOMS && made.length < 3;
-        const r = m.k === 'join' ? rooms.get(code) : free ? new Room(owner && isCode(code) && !rooms.has(code) ? code : this.code(), { open: !!m.open }) : null;
+        const r = m.k === 'join' ? rooms.get(code) : free ? new Room(owner && isCode(code) && !rooms.has(code) ? code : this.code(), { open: !!m.open, quick: !!m.quick, wait: m.wait }) : null;
         if (!r)
           return m.k === 'join' ? err('Комната не найдена. Проверьте код.', code) : err('Сервер заполнен, попробуйте позже.');
         if (r.members.size - (r === room) >= MAX)

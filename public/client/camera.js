@@ -45,18 +45,20 @@ export class Chase {
     const jx = n(61, 0) * k * .11;
     const jy = n(71, 2) * k * .13;
     const jr = n(47, 4) * k * .013;
-    let D = lerp(5.55 + v * .009 + this.back, 5.1, show);
+    let D = lerp(6 + v * .009 + this.back, 5.1, show);
     const a = this.h + (look ? Math.PI : 0) + orbit;
     const sx = Math.sin(a);
     const sz = Math.cos(a);
     const S = (look ? -1 : 1) * this.slope * .85;
     const y = this.y + this.dip;
+    // Low behind a low car, higher behind a tall one, so that the road shows over every roof.
+    const eye = clamp((c.tall || 1.3) + .45, 1.7, 2.4);
     // With the tail to the barrier it comes closer and looks over the roof instead of standing among the spectators.
     const free = c.room ? c.room(c.x - sx * D, c.z - sz * D) : 1, up = (1 - free) * D;
     D *= free;
     const far = lerp(7, 0, show);
-    cam.position.set(c.x - sx * D - sz * jx, y + lerp(1.93, .86, show) - S * D + up * .8 + jy, c.z - sz * D + sx * jx);
-    cam.lookAt(c.x + sx * far, y + lerp(1.47, .66, show) - up * 1.1 + S * far + clamp(this.ax, -30, 10) * .0085 + jy * .6, c.z + sz * far);
+    cam.position.set(c.x - sx * D - sz * jx, y + lerp(eye, .86, show) - S * D + up * .8 + jy, c.z - sz * D + sx * jx);
+    cam.lookAt(c.x + sx * far, y + lerp(eye - .4, .66, show) - up * 1.1 + S * far + clamp(this.ax, -30, 10) * .0085 + jy * .6, c.z + sz * far);
     cam.rotateZ((look ? -1 : 1) * -this.roll + jr);
     const fov = lerp(51 + Math.min(v, 95) * .205 + (c.boost ? 7.5 : 0), 40, show);
     cam.fov = show > .01 ? fov : cam.fov + (fov - cam.fov) * (1 - Math.exp(-(fov > cam.fov ? 5.5 : 2.6) * dt));

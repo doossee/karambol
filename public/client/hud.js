@@ -40,7 +40,7 @@ const paintOf = p => {
 export const blocks = max => Math.round(max / 17);
 const tone = q => q > .6 ? '#f2f3f3' : q > .3 ? '#ffb01f' : '#ff3a2c';
 // --- balls at the bumper: the chosen one in the middle, the next on the right, where the right arrow takes it from
-const SPOT = [[0, 0, 0, .56], [.56, -.03, .06, .36], [-.56, -.03, .06, .36]];
+const SPOT = [[0, 0, 0, .56], [.60, -.03, .06, .42], [-.60, -.03, .06, .42]];
 let atlas;
 const glyphs = () => atlas ||= (() => {
   const c = document.createElement('canvas');
@@ -105,8 +105,8 @@ class Balls {
     const h = me.vh ?? me.b.h, cam = race.cam.position;
     this.turn = Math.max(0, this.turn - dt * 6.5);
     // It turns with the car, but half way back to the eye, so the signs stay readable in a drift.
-    const eye = Math.atan2(g.position.x - cam.x, g.position.z - cam.z), a = h + clamp(wrap(eye - h), -1.2, 1.2) * .55, y = .36;
-    this.g.position.set(g.position.x - Math.sin(h) * (this.len + .28), g.position.y + y, g.position.z - Math.cos(h) * (this.len + .28));
+    const eye = Math.atan2(g.position.x - cam.x, g.position.z - cam.z), a = h + clamp(wrap(eye - h), -1.2, 1.2) * .55, y = .28, gap = this.len + .62;
+    this.g.position.set(g.position.x - Math.sin(h) * gap, g.position.y + y, g.position.z - Math.cos(h) * gap);
     // Behind a car that stands the camera is so near that the lower edge of the picture would cut the balls: they rise.
     const eyeOf = race.cam, V = this.v ||= new THREE.Vector3();
     eyeOf.updateMatrixWorld();
@@ -136,9 +136,12 @@ class Balls {
         const e = this.kick.t;
         k *= clamp(e * 1.6 - .5, .02, 1);
       }
-      if (kind < 0 && !this.turn)
-        k = .28;
-      s.m.position.set(x * (n ? 1 : .66), yy, z);
+      // Empty places stand close together, clear of the car.
+      if (kind < 0 && !this.turn) {
+        k = .24;
+        x *= .67;
+      }
+      s.m.position.set(x, yy, z);
       s.m.scale.setScalar(k * (1 + s.pop * .45));
       s.u.k.value = kind;
       s.u.left.value = left;

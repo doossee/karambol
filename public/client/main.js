@@ -25,6 +25,7 @@ import { phrase, phrases, words } from './phrases.js';
 import { asked, web } from './web.js';
 import { Cine } from './cine.js';
 import { Pace } from './pace.js';
+import { thrifty } from './thrift.js';
 import { prepare } from './light.js';
 import { FxPass } from './fxpass.js';
 import * as audio from './audio.js';
@@ -36,7 +37,7 @@ const volume = k => {
 };
 const text = (k, d) => typeof store.get(k) === 'string' ? store.get(k) : d;
 // A phone or a tablet: played with the fingers, with less room for pictures and less power.
-const S = { name: text('name', 'Racer ' + (10 + Math.floor(Math.random() * 90))).replace(/^Гонщик (\d\d)$/, 'Racer $1'), car: store.get('car', 'bars'), paint: store.get('paint', PAINTS[0]), sound: volume('sound'), music: volume('music'), gfx: store.get('gfx', PHONE ? 'low' : 'high'), sway: store.get('sway', 'on'), wheel: store.get('wheel', 'mid'), cross: store.get('cross', 'auto'), buzz: text('buzz', 'on') };
+const S = { name: text('name', 'Racer ' + (10 + Math.floor(Math.random() * 90))).replace(/^Гонщик (\d\d)$/, 'Racer $1'), car: store.get('car', 'bars'), paint: store.get('paint', PAINTS[0]), sound: volume('sound'), music: volume('music'), gfx: store.get('gfx', PHONE ? 'low' : 'high'), sway: store.get('sway', 'on'), wheel: store.get('wheel', 'mid'), cross: store.get('cross', 'auto'), buzz: text('buzz', 'on'), fps: store.get('fps', 'off') };
 if (!CARS.some(c => c.id === S.car))
   S.car = 'bars';
 if (!PAINTS.includes(S.paint))
@@ -67,6 +68,7 @@ catch (e) {
 {
   const gl = renderer.getContext(), write = gl.bufferSubData;
   gl.bufferSubData = (target, at, data, from, count) => count < data.length ? write.call(gl, target, 0, data) : write.call(gl, target, at, data, from, count);
+  thrifty(gl);
 }
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -84,7 +86,7 @@ for (const [t, ms] of [['webglcontextrestored', 0], ['webglcontextlost', 4000]])
     setTimeout(() => location.reload(), ms);
   });
 const cine = new Cine(renderer);
-const pace = new Pace(devicePixelRatio);
+const pace = new Pace(devicePixelRatio, PHONE);
 const fxp = new FxPass();
 fxp.corners = 0;
 cine.extra = fxp;
@@ -278,7 +280,7 @@ async function begin(m) {
     warm?.(false);
     r.screen.before(0);
     r.world.pack.all = false;
-    pace.start(r.world.look.sharp || 1.4);
+    pace.start(r.world.look.sharp || 1.4, m.cfg.track);
     race = r;
     race.suit(S);
     if (local && m.cfg.mode === 'test')
@@ -589,6 +591,7 @@ const CHOICE = {
   wheel: [['mid', 'обычный'], ['sharp', 'резкий'], ['soft', 'мягкий']],
   cross: [['auto', 'первое время'], ['on', 'всегда'], ['off', 'никогда']],
   buzz: [['on', 'есть'], ['off', 'нет']],
+  fps: [['off', 'нет'], ['on', 'есть']],
 };
 // Only what this device can do is offered.
 for (const [k, here] of Object.entries({ cross: !PHONE, buzz: FEELS, full: !PHONE || !SHELL && !!document.documentElement.requestFullscreen }))
@@ -601,6 +604,7 @@ const settings = () => {
   audio.setVolume(S.sound / 10);
   audio.setMusic(S.music / 10);
   race?.suit(S);
+  $('#rate').hidden = S.fps !== 'on';
 };
 settings();
 for (const [k, list] of Object.entries(CHOICE))
@@ -854,6 +858,7 @@ function frame(now) {
       K.read(press);
     if (paced() && pace.tick(dt))
       resize();
+    rate(dt);
     if (race) {
       glass?.update(race, padded());
       draw(race.scene, race.cam, dt);
@@ -878,6 +883,15 @@ show('menu');
 for (const f of ['800 40px "Sofia Sans Extra Condensed"', '600 16px "Sofia Sans"'])
   document.fonts.load(f, 'Ка1a');
 requestAnimationFrame(frame);
+// Pictures a second and the sharpness, twice a second: what a player can tell about a phone that is not at hand here.
+let drawn = 0, lasted = 0;
+function rate(dt) {
+  drawn++;
+  if (S.fps !== 'on' || (lasted += dt) < .5)
+    return;
+  $('#rate').textContent = `${Math.round(drawn / lasted)} FPS · ${paced() ? pace.sharp : 1}x`;
+  drawn = lasted = 0;
+}
 // A mouse may start the sound when it is pressed, a finger only when it is lifted; after a call the phone wants to be asked again.
 for (const t of ['pointerdown', 'pointerup', 'touchend', 'click'])
   addEventListener(t, audio.unlock);

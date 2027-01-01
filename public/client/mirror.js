@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FullScreenQuad } from '../vendor/jsm/postprocessing/Pass.js';
 import { SEEN } from './cine.js';
 import { DEVELOP } from './film.js';
+import { PHONE } from './phone.js';
 
 // The rear view window. A second small camera looks back from the middle of the player's car, which it does not see; the picture is flipped like in a real mirror.
 // It uses the shadows, the eye and the film of the main picture. Things on layer MAIN are left out of it: at this size nobody would see them.
@@ -10,7 +11,7 @@ export const MAIN = 1, BACK = 2;
 const FAR = 240;
 export class Mirror {
   constructor() {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, samples: 4 });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.UnsignedInt101111Type, format: THREE.RGBFormat, samples: PHONE ? 2 : 4 });
     this.cam = new THREE.PerspectiveCamera(17, 4.7, .3, FAR);
     this.cam.layers.enable(BACK);
     this.h = null;

@@ -6,6 +6,19 @@ if (PHONE)
   for (const t of ['selectstart', 'contextmenu'])
     globalThis.addEventListener?.(t, e => (e.target.nodeType === 1 ? e.target : e.target.parentElement)?.closest('input:not([type=range]),textarea,#net b,#lcode,#invite code') || e.preventDefault());
 
+// Two quick taps and a hold bring up the magnifying glass of an iPhone, and no style of the page forbids it: only a touch that the page has taken for
+// itself does. In a race that is every touch, for two thumbs never rest; elsewhere the second of two quick ones, unless it is meant for a control.
+if (PHONE) {
+  let last = -1e9;
+  globalThis.addEventListener?.('touchstart', e => {
+    const own = e.target.closest?.('button:not(.ctl),input,select,textarea,a,label,dialog:not(#layout),#lab,#net b,#lcode,#invite code');
+    const quick = e.timeStamp - last < 500;
+    last = e.timeStamp;
+    if (!own && e.cancelable && (quick || document.body.dataset.s === 'hud'))
+      e.preventDefault();
+  }, { passive: false });
+}
+
 // The app of a phone (phone/ios, phone/android) lends the page a hand for what a page may not do alone. In a browser there is none.
 const droid = globalThis.karambolHand, apple = globalThis.webkit?.messageHandlers?.karambolHand;
 export const SHELL = !!(droid || apple);

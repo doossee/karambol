@@ -53,14 +53,17 @@ export async function note(key, tags, content) {
 // How each kind of service is spoken to: open() at the start, ping() that is always answered, send(m), read(answer) gives the words in it and calls
 // up() as soon as the service has taken the page in.
 const KINDS = {
-  nostr: ({ place, key, tx, up }) => ({
+  nostr: ({ place, key, tx, up, now = false }) => ({
     open: () => tx(['REQ', 'm', { kinds: [NOTE], '#x': [place] }]),
     ping: () => tx(['REQ', 'p', { kinds: [NOTE], '#x': ['0'], limit: 1 }]),
     send: async m => tx(['EVENT', await (m.note ??= note(key, [['x', place]], m.text))]),
     read(j) {
-      if (j[0] === 'EOSE' && j[1] === 'm')
+      if (j[0] === 'EOSE' && j[1] === 'm') {
+        now = true;
         up();
-      return j[0] === 'EVENT' ? [j[2].content] : [];
+      }
+      // What comes before that is from earlier: some relays keep the notes for hours, and the rooms in them are long gone.
+      return j[0] === 'EVENT' && now ? [j[2].content] : [];
     },
   }),
   track({ place, tx, up }) {
@@ -138,7 +141,7 @@ function reach([kind, url], given, recent, take) {
       clearTimeout(timer);
       state = 'open';
       since = Date.now();
-      recent.filter(m => Date.now() - m.at < KEEP).forEach(send);
+      recent.filter(m => Date.now() - m.at < m.keep).forEach(send);
     } });
     ws.onopen = () => {
       talk.open();
@@ -212,8 +215,9 @@ export function meet(place, hear, services = SERVICES) {
       links = services.map(s => s.split(' ')).filter(([kind]) => KINDS[kind]).map(s => reach(s, { place: hex(b), key: newKey() }, recent, take));
   });
   return {
-    say(bytes) {
-      const m = { at: Date.now(), text: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')) };
+    // keep, ms: how long the word is worth telling to a service that comes later.
+    say(bytes, keep = KEEP) {
+      const m = { at: Date.now(), keep, text: btoa(Array.from(bytes, b => String.fromCharCode(b)).join('')) };
       seen.add(mark(m.text));
       while (recent.length && m.at - recent[0].at > KEEP)
         recent.shift();

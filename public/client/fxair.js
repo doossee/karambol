@@ -39,7 +39,10 @@ export class Air {
     this.low = low;
     this.parts = [];
     this.L = newPlace();
-    this.specks(scene, light.uniforms);
+    this.air = { time: { value: 0 }, ride: { value: new THREE.Vector3() }, rush: { value: 0 } };
+    // A speck looks up the shadows before it is placed: the graphics chip of a phone finishes all earlier work first, a third of the picture's time.
+    if (!low)
+      this.specks(scene, light.uniforms);
     this.litter(race.scene, LITTER[race.tr.id]);
     if (SAND[race.tr.id])
       this.sand(scene, light.uniforms, ...SAND[race.tr.id]);
@@ -51,12 +54,11 @@ export class Air {
   }
   // Specks of dust in a box around the eye. Each is drawn as the streak it leaves on the film; the fast ones stay at the sides.
   specks(scene, light) {
-    const n = this.low ? 90 : 260, g = new THREE.InstancedBufferGeometry(), seed = new Float32Array(n * 4).map(() => Math.random());
+    const n = 260, g = new THREE.InstancedBufferGeometry(), seed = new Float32Array(n * 4).map(() => Math.random());
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0]), 3));
     g.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4));
     g.setIndex([0, 1, 2, 2, 1, 3]);
     g.instanceCount = n;
-    this.air = { time: { value: 0 }, ride: { value: new THREE.Vector3() }, rush: { value: 0 } };
     const mesh = this.keep(new THREE.Mesh(g, new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,

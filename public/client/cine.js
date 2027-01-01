@@ -694,6 +694,10 @@ export class Cine {
   setSize(w, h, sharp, low) {
     const W = Math.round(w * sharp), H = Math.round(h * sharp), a = Math.ceil(W / 2), b = Math.ceil(H / 2), { t, m } = this;
     this.low = low;
+    if (t.scene.samples !== (low ? 2 : 4)) {
+      t.scene.samples = low ? 2 : 4;
+      t.scene.dispose();
+    }
     t.scene.setSize(W, H);
     m.last.uniforms.size.value.set(W, H);
     m.last.uniforms.sharp.value = low ? 0 : .6;

@@ -28,7 +28,7 @@ export function table(code, hear) {
   };
   document.addEventListener('visibilitychange', seen);
   return {
-    say: m => ready.then(s => s.seal(m)).then(b => place?.say(b)),
+    say: (m, keep) => ready.then(s => s.seal(m)).then(b => place?.say(b, keep)),
     get open() { return !!place?.open; },
     // A line has fallen silent: maybe the network is another one now, and the lines to the place are dead as well.
     wake: s => s === 'quiet' && place?.wake(),
